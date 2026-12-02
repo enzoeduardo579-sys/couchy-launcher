@@ -88,6 +88,11 @@ const val LAYOUT_CAROUSEL = 0
 const val LAYOUT_GRID = 1
 const val LAYOUT_DOCK = 2
 
+/** Status bar remains at this effective scale regardless of the global UI scale. */
+const val STATUS_BAR_SCALE = 0.75f
+/** Dock app cards remain at this effective scale regardless of the global UI scale. */
+const val DOCK_ICON_SCALE = 1.3f
+
 /** Status bar date formats (SimpleDateFormat patterns); index 0 = off. */
 val DATE_FORMATS = listOf("", "EEE d", "EEE d MMM", "d MMM yyyy", "dd/MM", "MM/dd", "yyyy-MM-dd")
 

@@ -72,9 +72,11 @@ import com.conreo.couchytv.R
 import com.conreo.couchytv.data.AppEntry
 import com.conreo.couchytv.data.AppRepository
 import com.conreo.couchytv.data.ConfigStore
+import com.conreo.couchytv.data.DOCK_ICON_SCALE
 import com.conreo.couchytv.data.LAYOUT_DOCK
 import com.conreo.couchytv.data.LauncherConfig
 import com.conreo.couchytv.data.NetStatus
+import com.conreo.couchytv.data.STATUS_BAR_SCALE
 import com.conreo.couchytv.data.WeatherReport
 import com.conreo.couchytv.data.WeatherRepository
 import com.conreo.couchytv.data.networkStatusFlow
@@ -429,8 +431,9 @@ fun LauncherApp(rescanTick: Int) {
     val accent = ACCENTS[config.accent.coerceIn(0, ACCENTS.size - 1)]
 
     // ----- display dimensions -----
-    val cardWidth: Dp = ICON_SIZES[config.iconScale.coerceIn(0, ICON_SIZES.size - 1)]
-    val gap: Dp = GAP_SIZES[config.spacing.coerceIn(0, GAP_SIZES.size - 1)]
+    val dockScale = DOCK_ICON_SCALE / uiScale
+    val cardWidth: Dp = ICON_SIZES[config.iconScale.coerceIn(0, ICON_SIZES.size - 1)] * dockScale
+    val gap: Dp = GAP_SIZES[config.spacing.coerceIn(0, GAP_SIZES.size - 1)] * dockScale
 
     // ----- move-mode helpers -----
     // Dock: one flat sequence (all sections concatenated). Moving by [delta]
@@ -678,8 +681,10 @@ fun LauncherApp(rescanTick: Int) {
                 // padding is a function of the bar's height, nothing hardcoded).
                 // When hidden it collapses to a focusable 4dp strip; Up restores it.
                 var statusBarFocused by remember { mutableStateOf(false) }
+                val statusBarScale = STATUS_BAR_SCALE / uiScale
                 val statusBarHeight by animateDpAsState(
-                    targetValue = if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp,
+                    targetValue = (if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp) *
+                        statusBarScale,
                     label = "statusBarHeight",
                 )
                 Box(
@@ -694,24 +699,26 @@ fun LauncherApp(rescanTick: Int) {
                             alpha = introProgress
                         }
                 ) {
-                    StatusBar(
-                        net = net,
-                        time = time,
-                        date = date,
-                        freeRamText = freeRamText,
-                        weather = weather,
-                        weatherConfigured = config.weatherCity.isNotBlank(),
-                        showVpn = config.showVpnButton,
-                        glass = config.statusBarGlass,
-                        onVpnClick = {
-                            if (config.vpnApp.isNotEmpty()) Actions.launchApp(context, config.vpnApp)
-                            else Actions.openVpnSettings(context)
-                        },
-                        onNetworkClick = { Actions.openNetworkSettings(context) },
-                        onSettingsClick = { Actions.openSystemSettings(context) },
-                        onRamClear = ::clearBackgroundApps,
-                        onLauncherSettingsClick = { showSettings = true },
-                    )
+                    ScaledUi(statusBarScale) {
+                        StatusBar(
+                            net = net,
+                            time = time,
+                            date = date,
+                            freeRamText = freeRamText,
+                            weather = weather,
+                            weatherConfigured = config.weatherCity.isNotBlank(),
+                            showVpn = config.showVpnButton,
+                            glass = config.statusBarGlass,
+                            onVpnClick = {
+                                if (config.vpnApp.isNotEmpty()) Actions.launchApp(context, config.vpnApp)
+                                else Actions.openVpnSettings(context)
+                            },
+                            onNetworkClick = { Actions.openNetworkSettings(context) },
+                            onSettingsClick = { Actions.openSystemSettings(context) },
+                            onRamClear = ::clearBackgroundApps,
+                            onLauncherSettingsClick = { showSettings = true },
+                        )
+                    }
                 }
                 DockArea(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -720,6 +727,7 @@ fun LauncherApp(rescanTick: Int) {
                     accent = accent,
                     movePkg = movePkg,
                     moveFocus = moveFocus,
+                    dockScale = dockScale,
                     cardWidth = cardWidth,
                     gap = gap,
                     introShown = introShown,
@@ -785,6 +793,7 @@ private fun DockArea(
     accent: Color,
     movePkg: String?,
     moveFocus: FocusRequester,
+    dockScale: Float,
     cardWidth: Dp,
     gap: Dp,
     introShown: Boolean,
@@ -793,8 +802,15 @@ private fun DockArea(
 ) {
     val listState = rememberLazyListState()
     val firstFocus = remember { FocusRequester() }
-    val scope = rememberCoroutineScope()
     var focusClaimed by remember { mutableStateOf(false) }
+    var focusedIndex by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(focusedIndex) {
+        if (focusedIndex >= 0 &&
+            listState.layoutInfo.visibleItemsInfo.none { it.index == focusedIndex }
+        ) {
+            listState.animateScrollToItem(focusedIndex)
+        }
+    }
     val dockEntrance by animateFloatAsState(
         targetValue = if (introShown) 1f else 0f,
         animationSpec = tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -818,16 +834,19 @@ private fun DockArea(
         },
         contentAlignment = Alignment.BottomStart,
     ) {
-        val horizontalPadding = 14.dp
+        val horizontalPadding = 14.dp * dockScale
+        val rowSideInset = cardWidth * 0.22f
+        val rowVerticalInset = cardWidth * 0.12f
         val availableWidth = (maxWidth - 48.dp).coerceAtLeast(0.dp)
         val dockWidth = if (apps.isEmpty()) 0.dp else {
-            (cardWidth * apps.size + gap * (apps.size - 1) + horizontalPadding * 2)
+            (cardWidth * apps.size + gap * (apps.size - 1) +
+                (horizontalPadding + rowSideInset) * 2)
                 .coerceAtMost(availableWidth)
         }
         val panelShape = SmoothCornerShape(LocalCornerRadius.current + 14.dp)
         val dockModifier = Modifier
             .align(Alignment.BottomStart)
-            .padding(start = 24.dp)
+            .padding(start = 24.dp, bottom = 24.dp * dockScale)
             .width(dockWidth)
             .then(
                 if (config.dockGlass) {
@@ -841,7 +860,12 @@ private fun DockArea(
         LazyRow(
             state = listState,
             modifier = dockModifier.fillMaxWidth().focusRestorer(),
-            contentPadding = PaddingValues(0.dp),
+            contentPadding = PaddingValues(
+                start = rowSideInset,
+                end = rowSideInset,
+                top = rowVerticalInset,
+                bottom = rowVerticalInset,
+            ),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             items(apps.size, key = { apps[it].pkg }) { index ->
@@ -855,12 +879,11 @@ private fun DockArea(
                     isHidden = app.pkg in config.hidden,
                     accent = accent,
                     cardWidth = cardWidth,
+                    iconScale = dockScale,
                     showLabel = config.showAppLabels,
                     modifier = itemModifier,
                     onSelectedChanged = { selected ->
-                        if (selected && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                            scope.launch { listState.animateScrollToItem(index) }
-                        }
+                        if (selected) focusedIndex = index
                     },
                     onLaunch = { onLaunch(app) },
                     onLongPress = { onMenu(app) },
@@ -1112,13 +1135,8 @@ private fun VideoWallpaper(
     // Load each selected clip; the player stays prepared while the activity pauses.
     LaunchedEffect(player, uri) {
         val p = player ?: return@LaunchedEffect
-        // Cover the previous clip while the next source is prepared.
-        if (alpha.value > 0f) {
-            alpha.animateTo(
-                0f,
-                tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            )
-        }
+        // Cover the previous clip immediately; don't delay preparing the next source.
+        alpha.snapTo(0f)
         val genBefore = firstFrameGen
         try {
             val mediaSource = createWallpaperMediaSource(context, uri)
@@ -1152,14 +1170,9 @@ private fun VideoWallpaper(
             onError()
         }
     }
-    // The new clip's first frame is on screen → reveal it quickly.
+    // Reveal the rendered frame immediately so the loading cover doesn't linger.
     LaunchedEffect(firstFrameGen) {
-        if (firstFrameGen > 0) {
-            alpha.animateTo(
-                1f,
-                tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            )
-        }
+        if (firstFrameGen > 0) alpha.snapTo(1f)
     }
     LaunchedEffect(preloadUri) {
         val next = preloadUri ?: return@LaunchedEffect
@@ -1170,8 +1183,7 @@ private fun VideoWallpaper(
     // (composition and remote focus changes) — a TextureView composites on the UI thread
     // and freezes under load. It shows through the transparent window (see
     // MainActivity.setBackgroundDrawable(null)). A SurfaceView can't alpha-blend,
-    // so the clip fade is a black cover on top instead: opaque when nothing is
-    // shown yet, clear once the frame is up.
+    // so keep an opaque wallpaper cover above it until the first frame is ready.
     Box(Modifier.fillMaxSize()) {
         androidx.compose.ui.viewinterop.AndroidView(
             modifier = Modifier.fillMaxSize(),

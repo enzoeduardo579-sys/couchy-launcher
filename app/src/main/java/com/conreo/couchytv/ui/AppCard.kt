@@ -1,8 +1,9 @@
 package com.conreo.couchytv.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,6 +57,7 @@ fun AppCard(
     isHidden: Boolean,
     accent: Color,
     cardWidth: Dp,
+    iconScale: Float,
     showLabel: Boolean,
     modifier: Modifier = Modifier,
     onSelectedChanged: (Boolean) -> Unit = {},
@@ -68,9 +70,20 @@ fun AppCard(
     var downAt by remember { mutableLongStateOf(0L) }
     var lastKeyDown by remember { mutableLongStateOf(0L) }
     var longPressAt by remember { mutableLongStateOf(0L) }
+    val focusScale by animateFloatAsState(
+        targetValue = if (selected) 1.10f else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.8f,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "focusScale",
+    )
     val dominantGlow by animateFloatAsState(
         targetValue = if (selected) 0.34f else 0f,
-        animationSpec = tween(220),
+        animationSpec = spring(
+            dampingRatio = 0.8f,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
         label = "dominantGlow",
     )
 
@@ -131,7 +144,11 @@ fun AppCard(
                     if (now - downAt >= 450 && now - longPressAt > 1_000L) fireLongPress()
                     true
                 }
-                .width(cardWidth),
+                .width(cardWidth)
+                .graphicsLayer {
+                    scaleX = focusScale
+                    scaleY = focusScale
+                },
             shape = ClickableSurfaceDefaults.shape(cardShape),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = app.tile,
@@ -139,7 +156,7 @@ fun AppCard(
                 contentColor = Color.White,
                 focusedContentColor = Color.White,
             ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.10f),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             glow = ClickableSurfaceDefaults.glow(
                 focusedGlow = Glow(elevationColor = Color.Black.copy(alpha = 0.5f), elevation = 8.dp)
             ),
@@ -179,7 +196,7 @@ fun AppCard(
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .padding(8.dp),
+                            .padding(8.dp * iconScale),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -187,7 +204,7 @@ fun AppCard(
                                 Image(
                                     bitmap = app.icon,
                                     contentDescription = null,
-                                    modifier = Modifier.size(48.dp),
+                                    modifier = Modifier.size(48.dp * iconScale),
                                 )
                             }
                         }

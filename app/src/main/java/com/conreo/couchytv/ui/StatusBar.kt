@@ -101,13 +101,13 @@ fun StatusBar(
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         StatusIcon(
-            icon = AppIcons.Memory,
+            icon = AppIcons.Bolt,
             active = true,
             contentDescription = "${stringResource(R.string.ram_clear)}: $ramDescription",
             onClick = onRamClear,
         )
         StatusIcon(
-            icon = AppIcons.Display,
+            icon = AppIcons.Tune,
             active = true,
             contentDescription = stringResource(R.string.item_launcher_settings),
             onClick = onLauncherSettingsClick,
