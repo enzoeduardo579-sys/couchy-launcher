@@ -70,8 +70,8 @@ data class LauncherConfig(
     val showAppLabels: Boolean = true,
     /** spacing step 0..4 (see GAP_SIZES) */
     val spacing: Int = 1, // Small
-    /** icon size step 0..4 (see ICON_SIZES) */
-    val iconScale: Int = 1, // Small
+    /** icon size step 0..8 (see ICON_SIZES) */
+    val iconScale: Int = 4, // 60 dp
     /** icon/panel corner roundness step 0..4 (see CORNER_RADII) */
     val cornerRadius: Int = 3, // Large
     /** UI scale: 0 = Auto (compact high-DPI TVs), 1..5 = fixed (see UI_SCALES) */

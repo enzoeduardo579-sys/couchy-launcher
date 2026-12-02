@@ -102,6 +102,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")
     // Video wallpaper playback — plays Apple .mov aerials that MediaPlayer can't
     implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-database:1.4.1")
     // OkHttp data source: lets us stream aerials through a trust-all TLS client
     // so Apple's sylvan.apple.com (cert chain many TV trust stores reject) works.
     implementation("androidx.media3:media3-datasource-okhttp:1.4.1")

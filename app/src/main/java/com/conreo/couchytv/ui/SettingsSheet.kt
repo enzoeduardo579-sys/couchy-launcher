@@ -446,7 +446,9 @@ private fun AboutScreen(
         // Support — scannable QR to Buy me a coffee.
         Text(
             stringResource(R.string.about_coffee),
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
+            fontFamily = androidx.compose.ui.text.font.FontFamily(
+                androidx.compose.ui.text.font.Font(R.font.cookie)
+            ),
             fontSize = 30.sp,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -517,9 +519,9 @@ private fun DisplayScreen(
         )
         SelectorRow(
             label = stringResource(R.string.icon_size),
-            value = listOf(stringResource(R.string.size_xs), stringResource(R.string.size_s), stringResource(R.string.size_n), stringResource(R.string.size_l), stringResource(R.string.size_xl))[config.iconScale.coerceIn(0, 4)],
-            steps = 5,
-            current = config.iconScale.coerceIn(0, 4),
+            value = "${ICON_SIZES[config.iconScale.coerceIn(0, ICON_SIZES.lastIndex)].value.toInt()} dp",
+            steps = ICON_SIZES.size,
+            current = config.iconScale.coerceIn(0, ICON_SIZES.lastIndex),
             onSelect = { v -> update { it.copy(iconScale = v) } },
         )
         SelectorRow(
