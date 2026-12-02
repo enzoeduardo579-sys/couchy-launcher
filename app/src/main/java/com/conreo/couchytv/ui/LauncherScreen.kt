@@ -3,6 +3,7 @@
     androidx.compose.material3.ExperimentalMaterial3Api::class,
     androidx.tv.material3.ExperimentalTvMaterial3Api::class,
 )
+@file:Suppress("OPT_IN_USAGE")
 
 package com.conreo.couchytv.ui
 
