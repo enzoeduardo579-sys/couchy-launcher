@@ -8,6 +8,8 @@
 package com.conreo.couchytv.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -124,16 +123,16 @@ private val ScrimTop = Brush.verticalGradient(
     0.20f to Color.Black.copy(alpha = 0f),
     1.0f to Color.Black.copy(alpha = 0f),
 )
-private val DockGradient = Brush.verticalGradient(
-    0.0f to Color.Black.copy(alpha = 0f),
-    0.68f to Color.Black.copy(alpha = 0f),
-    0.86f to Color.Black.copy(alpha = 0.24f),
-    1.0f to Color.Black.copy(alpha = 0.58f),
+private val ScrimBottom = Brush.verticalGradient(
+    0.0f to Color.Transparent,
+    0.68f to Color.Transparent,
+    1.0f to Color.Black.copy(alpha = 0.5f),
 )
 /** Tight spacing steps between dock icons. */
 val GAP_SIZES = listOf(2.dp, 3.dp, 4.dp, 6.dp, 8.dp)
 /** Video wallpaper playback speeds (index stored in config.videoSpeed). */
 val VIDEO_SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f)
+private const val AERIAL_MAX_DURATION_MS = 90_000L
 /** Icon corner roundness steps (index stored in config.cornerRadius). */
 val CORNER_RADII = listOf(0.dp, 4.dp, 10.dp, 18.dp, 28.dp)
 /** Manual whole-UI scale steps (config.uiScale 1..5). <1 = more compact. */
@@ -627,9 +626,9 @@ fun LauncherApp(rescanTick: Int) {
                     speed = videoSpeed,
                     loop = false, // play once, then shuffle to the next aerial
                     pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
-                    cinemaMode = cinemaMode,
                     coverBrush = presetBrush,
                     preloadUri = prefetchedAerial,
+                    maxDurationMs = AERIAL_MAX_DURATION_MS,
                     // Stream failed — a dead clip, or (at power-on) the network
                     // isn't ready yet. Fall back to the gradient and retry via
                     // aerialError, instead of sitting on the gradient cover.
@@ -642,7 +641,6 @@ fun LauncherApp(rescanTick: Int) {
                     speed = videoSpeed,
                     loop = true,
                     pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
-                    cinemaMode = cinemaMode,
                     coverBrush = presetBrush,
                 )
             } else if (wallpaperSharp != null) {
@@ -661,11 +659,10 @@ fun LauncherApp(rescanTick: Int) {
             when (config.scrimMode) {
                 4 -> {} // off
                 3 -> Box(Modifier.fillMaxSize().background(ScrimFull))
-                2 -> {} // the persistent dock gradient below replaces this mode
+                2 -> Box(Modifier.fillMaxSize().background(ScrimBottom))
                 1 -> Box(Modifier.fillMaxSize().background(ScrimTop))
                 else -> Box(Modifier.fillMaxSize().background(ScrimTopBottom))
             }
-            Box(Modifier.fillMaxSize().background(DockGradient))
 
             Column(Modifier.fillMaxSize()) {
                 // The status bar sits ABOVE the content, so Up from the top row
@@ -696,17 +693,20 @@ fun LauncherApp(rescanTick: Int) {
                             else Actions.openVpnSettings(context)
                         },
                         onNetworkClick = { Actions.openNetworkSettings(context) },
-                        onSettingsClick = { showSettings = true },
+                        onSettingsClick = { Actions.openSystemSettings(context) },
+                        onLauncherSettingsClick = { showSettings = true },
                     )
                 }
                 DockArea(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     apps = dockApps,
                     config = config,
+                    accent = accent,
                     movePkg = movePkg,
                     moveFocus = moveFocus,
                     cardWidth = cardWidth,
                     gap = gap,
+                    cinemaMode = cinemaMode,
                     onClearMemory = {
                         val packages = (AppRepository.memoryCache ?: apps)
                             .map { it.pkg }
@@ -784,10 +784,12 @@ private fun DockArea(
     modifier: Modifier,
     apps: List<AppEntry>,
     config: LauncherConfig,
+    accent: Color,
     movePkg: String?,
     moveFocus: FocusRequester,
     cardWidth: Dp,
     gap: Dp,
+    cinemaMode: Boolean,
     onClearMemory: () -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
@@ -797,6 +799,18 @@ private fun DockArea(
     val lastAppFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var focusClaimed by remember { mutableStateOf(false) }
+    val glowAlpha = if (cinemaMode) 1f else {
+        rememberInfiniteTransition(label = "dockIndicator")
+            .animateFloat(
+                initialValue = 0.55f,
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = tween(900),
+                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                ),
+                label = "dockIndicatorGlow",
+            ).value
+    }
 
     LaunchedEffect(apps.isNotEmpty()) {
         if (focusClaimed || apps.isEmpty()) return@LaunchedEffect
@@ -808,72 +822,54 @@ private fun DockArea(
         }
     }
 
-    val capsuleShape = RoundedCornerShape(percent = 50)
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .clip(capsuleShape)
-                .background(Color(0x4012161C))
-                .border(1.dp, Color.White.copy(alpha = 0.16f), capsuleShape)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+        Row(
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(cardWidth + 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            LazyRow(
+                state = listState,
+                modifier = Modifier.weight(1f).focusRestorer(),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                LazyRow(
-                    state = listState,
-                    modifier = Modifier.weight(1f).fillMaxHeight().focusRestorer(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    items(apps.size, key = { apps[it].pkg }) { index ->
-                        val app = apps[index]
-                        var itemModifier: Modifier = Modifier
-                        if (index == 0) itemModifier = itemModifier.focusRequester(firstFocus)
-                        if (index == apps.lastIndex) itemModifier = itemModifier.focusRequester(lastAppFocus)
-                        if (app.pkg == movePkg) itemModifier = itemModifier.focusRequester(moveFocus)
-                        AppCard(
-                            app = app,
-                            isHidden = app.pkg in config.hidden,
-                            cardWidth = cardWidth,
-                            modifier = itemModifier,
-                            onSelectedChanged = { selected ->
-                                if (selected && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                                    scope.launch { listState.animateScrollToItem(index) }
-                                }
-                            },
-                            onLaunch = { onLaunch(app) },
-                            onLongPress = { onMenu(app) },
-                        )
-                    }
-                }
-                RamClearButton(
-                    onClick = onClearMemory,
-                    onHorizontalBack = {
-                        if (apps.isNotEmpty()) {
-                            scope.launch {
-                                listState.animateScrollToItem(apps.lastIndex)
-                                withFrameNanos {}
-                                lastAppFocus.requestFocus()
+                items(apps.size, key = { apps[it].pkg }) { index ->
+                    val app = apps[index]
+                    var itemModifier: Modifier = Modifier
+                    if (index == 0) itemModifier = itemModifier.focusRequester(firstFocus)
+                    if (index == apps.lastIndex) itemModifier = itemModifier.focusRequester(lastAppFocus)
+                    if (app.pkg == movePkg) itemModifier = itemModifier.focusRequester(moveFocus)
+                    AppCard(
+                        app = app,
+                        isMoving = app.pkg == movePkg,
+                        isHidden = app.pkg in config.hidden,
+                        accent = accent,
+                        cardWidth = cardWidth,
+                        showLabel = config.showAppLabels,
+                        glowAlpha = glowAlpha,
+                        modifier = itemModifier,
+                        onSelectedChanged = { selected ->
+                            if (selected && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                                scope.launch { listState.animateScrollToItem(index) }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth(0.82f)
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, Color.White.copy(alpha = 0.42f), Color.Transparent)
-                        )
+                        },
+                        onLaunch = { onLaunch(app) },
+                        onLongPress = { onMenu(app) },
                     )
+                }
+            }
+            RamClearButton(
+                onClick = onClearMemory,
+                onHorizontalBack = {
+                    if (apps.isNotEmpty()) {
+                        scope.launch {
+                            listState.animateScrollToItem(apps.lastIndex)
+                            withFrameNanos {}
+                            lastAppFocus.requestFocus()
+                        }
+                    }
+                },
+                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
             )
         }
     }
@@ -1079,9 +1075,9 @@ private fun VideoWallpaper(
     speed: Float = 1f,
     loop: Boolean = true,
     pausePlayback: Boolean = false,
-    cinemaMode: Boolean = false,
     coverBrush: Brush,
     preloadUri: String? = null,
+    maxDurationMs: Long? = null,
     onEnded: () -> Unit = {},
     onError: () -> Unit = {},
 ) {
@@ -1162,19 +1158,6 @@ private fun VideoWallpaper(
         player?.setPlaybackSpeed(speed)
         player?.playWhenReady = !pausePlayback
     }
-    val playbackProgress by produceState(0f, player, uri, pausePlayback, cinemaMode) {
-        val activePlayer = player ?: return@produceState
-        while (!pausePlayback && !cinemaMode) {
-            val duration = activePlayer.duration
-            value = if (duration > 0L) {
-                (activePlayer.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            delay(1_000L)
-        }
-    }
-
     DisposableEffect(player) {
         val p = player ?: return@DisposableEffect onDispose { }
         val listener = object : androidx.media3.common.Player.Listener {
@@ -1195,11 +1178,23 @@ private fun VideoWallpaper(
     LaunchedEffect(player, uri) {
         val p = player ?: return@LaunchedEffect
         // Cover the previous clip while the next source is prepared.
-        if (alpha.value > 0f) alpha.animateTo(0f, tween(450))
+        if (alpha.value > 0f) {
+            alpha.animateTo(
+                0f,
+                tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
         val genBefore = firstFrameGen
         try {
             val mediaSource = createWallpaperMediaSource(context, uri)
-            p.setMediaSource(mediaSource)
+            val playbackSource = maxDurationMs?.let { durationMs ->
+                androidx.media3.exoplayer.source.ClippingMediaSource(
+                    mediaSource,
+                    0L,
+                    durationMs * 1_000L,
+                )
+            } ?: mediaSource
+            p.setMediaSource(playbackSource)
             p.prepare()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
@@ -1224,7 +1219,12 @@ private fun VideoWallpaper(
     }
     // The new clip's first frame is on screen → reveal it quickly.
     LaunchedEffect(firstFrameGen) {
-        if (firstFrameGen > 0) alpha.animateTo(1f, tween(220))
+        if (firstFrameGen > 0) {
+            alpha.animateTo(
+                1f,
+                tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
     }
     LaunchedEffect(preloadUri) {
         val next = preloadUri ?: return@LaunchedEffect
@@ -1251,20 +1251,6 @@ private fun VideoWallpaper(
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = 1f - alpha.value }
                 .background(coverBrush)
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.18f))
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth(playbackProgress)
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.8f))
         )
     }
 }

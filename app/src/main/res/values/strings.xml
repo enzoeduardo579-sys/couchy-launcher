@@ -197,7 +197,7 @@
     <string name="wizard_vpn_none">No VPN app detected on this device.</string>
     <string name="wizard_vpn_skip">Skip — hide VPN button</string>
     <string name="wizard_done_title">You\'re all set</string>
-    <string name="wizard_tips">Tips:\n• Hold OK on any app for options — move, hide, app info, force stop, uninstall\n• Press Up from the top row to reach VPN, network, clock and settings\n• The gear opens launcher settings: wallpaper, sections, display and more</string>
+    <string name="wizard_tips">Tips:\n• Hold OK on any app for options — move, hide, app info, force stop, uninstall\n• Press Up from the top row to reach VPN, network, clock and settings\n• The gear opens Android settings; the Couchy icon opens launcher settings</string>
     <string name="wizard_rerun_note">You can rerun this wizard anytime from Settings &gt; About.</string>
     <string name="wizard_start">Start using Couchy</string>
     <string name="wizard_no_chooser">This device has no home chooser — use the ADB method shown</string>

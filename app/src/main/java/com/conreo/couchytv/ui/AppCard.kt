@@ -1,16 +1,22 @@
 package com.conreo.couchytv.ui
 
 import android.os.SystemClock
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -33,12 +40,15 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
 import com.conreo.couchytv.Actions
 import com.conreo.couchytv.data.AppEntry
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +58,12 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppCard(
     app: AppEntry,
+    isMoving: Boolean,
     isHidden: Boolean,
+    accent: Color,
     cardWidth: Dp,
+    showLabel: Boolean,
+    glowAlpha: Float,
     modifier: Modifier = Modifier,
     onSelectedChanged: (Boolean) -> Unit = {},
     onLaunch: () -> Unit,
@@ -61,16 +75,21 @@ fun AppCard(
     var downAt by remember { mutableLongStateOf(0L) }
     var lastKeyDown by remember { mutableLongStateOf(0L) }
     var longPressAt by remember { mutableLongStateOf(0L) }
-    val focusScale by animateFloatAsState(
-        targetValue = if (selected) 1.12f else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 420f,
-        ),
-        label = "dockIconScale",
-    )
     val desaturated = remember {
-        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.9f) })
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.45f) })
+    }
+    val kenBurnsScale = if (selected) {
+        rememberInfiniteTransition(label = "kenBurns-${app.pkg}").animateFloat(
+            initialValue = 1f,
+            targetValue = 1.055f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(16_000, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "kenBurnsScale",
+        )
+    } else {
+        remember(app.pkg) { androidx.compose.runtime.mutableFloatStateOf(1f) }
     }
 
     LaunchedEffect(selected, app.pkg) {
@@ -113,16 +132,11 @@ fun AppCard(
                 if (now - downAt >= 450 && now - longPressAt > 1_000L) fireLongPress()
                 true
             }
-            .size(cardWidth)
-            .graphicsLayer {
-                scaleX = focusScale
-                scaleY = focusScale
-                alpha = if (selected) 1f else 0.96f
-            },
+            .width(cardWidth),
         shape = ClickableSurfaceDefaults.shape(cardShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = app.tile,
-            focusedContainerColor = app.tile,
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
             contentColor = Color.White,
             focusedContentColor = Color.White,
         ),
@@ -134,27 +148,116 @@ fun AppCard(
             focusedBorder = Border(BorderStroke(0.dp, Color.Transparent), shape = cardShape)
         ),
     ) {
-        Box(
-            Modifier.fillMaxSize().clip(cardShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            val bitmap = app.icon ?: app.banner
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = app.label,
-                    contentScale = if (app.icon != null) ContentScale.Fit else ContentScale.Crop,
-                    colorFilter = if (selected) null else desaturated,
-                    modifier = Modifier.fillMaxSize().padding(cardWidth * 0.16f),
-                )
-            }
-            if (isHidden) {
+        Column(Modifier.width(cardWidth)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(scaleX = 1.16f, scaleY = 1.2f)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        app.dominantColor.copy(alpha = 0.34f),
+                                        Color.Transparent,
+                                    ),
+                                )
+                            )
+                    )
+                }
                 Box(
-                    Modifier
+                    Modifier.fillMaxSize().clip(cardShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val imageModifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f))
-                )
+                        .graphicsLayer {
+                            alpha = if (selected) 1f else 0.75f
+                            scaleX = kenBurnsScale.value
+                            scaleY = kenBurnsScale.value
+                        }
+                    if (app.banner != null) {
+                        Image(
+                            bitmap = app.banner,
+                            contentDescription = app.label,
+                            contentScale = ContentScale.Crop,
+                            colorFilter = if (selected) null else desaturated,
+                            modifier = imageModifier,
+                        )
+                    } else if (app.icon != null) {
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = app.label,
+                            contentScale = ContentScale.Fit,
+                            colorFilter = if (selected) null else desaturated,
+                            modifier = imageModifier.padding(28.dp),
+                        )
+                    }
+                    if (selected) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        colors = listOf(
+                                            app.dominantColor.copy(alpha = 0.16f),
+                                            Color.Transparent,
+                                        ),
+                                    )
+                                )
+                        )
+                    }
+                    if (isHidden) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.35f))
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.58f),
+                                        Color.Transparent,
+                                    )
+                                )
+                            )
+                    )
+                }
             }
+            Box(
+                Modifier.fillMaxWidth().height(22.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected && showLabel) {
+                    Text(
+                        text = app.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        if (selected || isMoving) accent.copy(alpha = if (selected) glowAlpha else 1f)
+                        else Color.Transparent
+                    )
+            )
         }
     }
 }

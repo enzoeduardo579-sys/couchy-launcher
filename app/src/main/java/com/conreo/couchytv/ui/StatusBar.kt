@@ -1,16 +1,10 @@
 package com.conreo.couchytv.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,22 +12,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -55,6 +49,7 @@ fun StatusBar(
     onVpnClick: () -> Unit,
     onNetworkClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onLauncherSettingsClick: () -> Unit,
 ) {
     // Optional glass panel behind the icon cluster — same look as the dock
     // panel, corners follow the roundness setting.
@@ -65,6 +60,7 @@ fun StatusBar(
             .background(Color.White.copy(alpha = 0.06f))
             .padding(horizontal = 12.dp, vertical = 4.dp)
     } else Modifier
+    val launcherSettingsDescription = stringResource(R.string.item_launcher_settings)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -80,17 +76,20 @@ fun StatusBar(
         // Order: VPN · network · settings · date · clock (clock far right)
         if (showVpn) {
             StatusIcon(
-                glyph = StatusGlyph.Vpn,
+                icon = AppIcons.Vpn,
                 active = net.vpn,
                 contentDescription = stringResource(R.string.cd_vpn),
                 onClick = onVpnClick,
             )
         }
-        NetworkIndicator(
-            connected = net.internet,
-            contentDescription = stringResource(
-                if (net.internet) R.string.cd_internet_active else R.string.cd_internet_disconnected
-            ),
+        StatusIcon(
+            icon = when {
+                net.ethernet -> AppIcons.Ethernet
+                net.wifi -> AppIcons.Wifi
+                else -> AppIcons.WifiOff
+            },
+            active = net.connected,
+            contentDescription = stringResource(R.string.cd_network),
             onClick = onNetworkClick,
         )
         if (weatherConfigured) WeatherIndicator(weather)
@@ -101,11 +100,33 @@ fun StatusBar(
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         StatusIcon(
-            glyph = StatusGlyph.Settings,
+            icon = AppIcons.Gear,
             active = true,
-            contentDescription = stringResource(R.string.cd_settings),
+            contentDescription = stringResource(R.string.item_android_settings),
             onClick = onSettingsClick,
         )
+        Surface(
+            onClick = onLauncherSettingsClick,
+            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.White.copy(alpha = 0.22f),
+                contentColor = Color.White,
+                focusedContentColor = Color.White,
+            ),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+        ) {
+            Box(
+                Modifier.size(40.dp).semantics { contentDescription = launcherSettingsDescription },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(com.conreo.couchytv.R.drawable.ic_couch),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
         if (date.isNotEmpty()) {
             Text(
                 text = date,
@@ -118,59 +139,17 @@ fun StatusBar(
             )
         }
         if (time.length == 5) {
-            ClockDigits(
-                digits = time.substringBefore(':'),
+            Text(
+                text = time,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = FontFamily.Default,
-                    fontWeight = FontWeight.Bold,
                     fontFeatureSettings = "tnum",
                 ),
                 color = Color.White,
                 modifier = Modifier.padding(start = 10.dp),
             )
-            Text(
-                text = ":",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Default,
-                    fontWeight = FontWeight.Light,
-                ),
-                color = Color.White,
-            )
-            ClockDigits(
-                digits = time.substringAfter(':'),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Default,
-                    fontWeight = FontWeight.Light,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = Color.White,
-            )
         }
       }
-    }
-}
-
-@Composable
-private fun ClockDigits(
-    digits: String,
-    style: TextStyle,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        digits.forEachIndexed { index, digit ->
-            AnimatedContent(
-                targetState = digit,
-                modifier = Modifier.height(30.dp).clipToBounds(),
-                transitionSpec = {
-                    slideInVertically(tween(260)) { it } togetherWith
-                        slideOutVertically(tween(260)) { -it }
-                },
-                label = "clockDigit$index",
-            ) { visibleDigit ->
-                Text(visibleDigit.toString(), style = style, color = color)
-            }
-        }
     }
 }
 
@@ -257,8 +236,9 @@ private fun WeatherGlyph(code: Int) {
 }
 
 @Composable
-private fun NetworkIndicator(
-    connected: Boolean,
+private fun StatusIcon(
+    icon: ImageVector,
+    active: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
@@ -277,94 +257,12 @@ private fun NetworkIndicator(
             Modifier.size(40.dp).semantics { this.contentDescription = contentDescription },
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(if (connected) Color(0xFF66BB6A) else Color(0xFFEF5350)),
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = if (active) 0.95f else 0.35f),
+                modifier = Modifier.size(22.dp),
             )
-        }
-    }
-}
-
-private enum class StatusGlyph { Vpn, Settings }
-
-@Composable
-private fun StatusIcon(
-    glyph: StatusGlyph,
-    active: Boolean,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = Color.White.copy(alpha = 0.22f),
-            contentColor = Color.White,
-            focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
-    ) {
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            Canvas(
-                Modifier.size(22.dp).semantics {
-                    this.contentDescription = contentDescription
-                }
-            ) {
-                val color = Color.White.copy(alpha = if (active) 0.95f else 0.35f)
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val stroke = Stroke(width = size.minDimension * 0.09f, cap = StrokeCap.Round)
-                when (glyph) {
-                    StatusGlyph.Settings -> {
-                        val inner = size.minDimension * 0.33f
-                        val outer = size.minDimension * 0.46f
-                        drawLine(
-                            color, Offset(center.x, center.y - inner),
-                            Offset(center.x, center.y - outer), stroke.width,
-                        )
-                        drawLine(
-                            color, Offset(center.x, center.y + inner),
-                            Offset(center.x, center.y + outer), stroke.width,
-                        )
-                        drawLine(
-                            color, Offset(center.x - inner, center.y),
-                            Offset(center.x - outer, center.y), stroke.width,
-                        )
-                        drawLine(
-                            color, Offset(center.x + inner, center.y),
-                            Offset(center.x + outer, center.y), stroke.width,
-                        )
-                        drawCircle(color, inner, center, style = stroke)
-                        drawCircle(color, size.minDimension * 0.1f, center)
-                    }
-                    StatusGlyph.Vpn -> {
-                        val unit = size.minDimension
-                        drawArc(
-                            color = color,
-                            startAngle = 180f,
-                            sweepAngle = 180f,
-                            useCenter = false,
-                            topLeft = Offset(unit * 0.28f, unit * 0.12f),
-                            size = Size(unit * 0.44f, unit * 0.52f),
-                            style = stroke,
-                        )
-                        drawRoundRect(
-                            color = color,
-                            topLeft = Offset(unit * 0.18f, unit * 0.44f),
-                            size = Size(unit * 0.64f, unit * 0.46f),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(unit * 0.08f),
-                            style = stroke,
-                        )
-                        drawCircle(color, unit * 0.045f, Offset(center.x, unit * 0.61f))
-                        drawLine(
-                            color, Offset(center.x, unit * 0.65f),
-                            Offset(center.x, unit * 0.78f), stroke.width,
-                        )
-                    }
-                }
-            }
         }
     }
 }

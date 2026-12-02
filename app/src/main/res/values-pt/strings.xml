@@ -174,7 +174,7 @@
     <string name="wizard_vpn_none">Nenhum app VPN detectado neste dispositivo.</string>
     <string name="wizard_vpn_skip">Pular — ocultar botão VPN</string>
     <string name="wizard_done_title">Tudo pronto</string>
-    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da linha superior para acessar VPN, rede, relógio e configurações\n• A engrenagem abre as configurações do launcher: papel de parede, seções, tela e mais</string>
+    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da linha superior para acessar VPN, rede, relógio e configurações\n• A engrenagem abre as configurações do Android; o ícone do Couchy abre as configurações do launcher</string>
     <string name="wizard_rerun_note">Você pode executar este assistente novamente a qualquer momento em Configurações &gt; Sobre.</string>
     <string name="wizard_start">Começar a usar o Couchy</string>
     <string name="wizard_no_chooser">Este dispositivo não possui seletor de tela inicial — use o método ADB mostrado acima</string>
