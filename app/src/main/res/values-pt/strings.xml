@@ -70,7 +70,7 @@
     <string name="item_sections">Seções</string>
     <string name="item_sections_sub">Escolher apps por seção, renomear, reordenar</string>
     <string name="item_display">Tela</string>
-    <string name="item_display_sub">Modo de layout, nomes, tamanho dos ícones, espaçamento</string>
+    <string name="item_display_sub">Tamanho dos ícones, espaçamento, fundo do Dock</string>
     <string name="item_wallpaper">Papel de parede</string>
     <string name="item_wallpaper_sub">Cor estática ou foto, ou um vídeo ao vivo</string>
     <string name="item_statusbar">Barra de status</string>
@@ -84,13 +84,15 @@
     <string name="mode_dock">Dock</string>
     <string name="mode_carousel_desc">A seleção permanece fixa — os ícones deslizam por baixo</string>
     <string name="mode_grid_desc">Todos os ícones na tela — a seleção se move</string>
-    <string name="mode_dock_desc">Dock flutuante na parte inferior — Baixo expande sobre papel de parede desfocado</string>
+    <string name="mode_dock_desc">Uma única fileira horizontal de aplicativos na parte inferior da tela</string>
     <string name="section_elements">Elementos</string>
     <string name="section_names_label">Nomes das seções</string>
-    <string name="section_size">Tamanho — cada linha cabe quantos ícones o tamanho + espaçamento permitirem</string>
+    <string name="section_size">Tamanho dos ícones do Dock</string>
     <string name="roundness">Arredondamento</string>
     <string name="icon_size">Tamanho do ícone</string>
     <string name="spacing">Espaçamento</string>
+    <string name="dock_glass">Fundo de vidro do Dock</string>
+    <string name="dock_glass_sub">Mostrar painel translúcido atrás dos ícones do Dock</string>
     <string name="size_xs">XS</string>
     <string name="size_s">Pequeno</string>
     <string name="size_n">Normal</string>
@@ -174,7 +176,7 @@
     <string name="wizard_vpn_none">Nenhum app VPN detectado neste dispositivo.</string>
     <string name="wizard_vpn_skip">Pular — ocultar botão VPN</string>
     <string name="wizard_done_title">Tudo pronto</string>
-    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da linha superior para acessar VPN, rede, relógio e configurações\n• A engrenagem abre as configurações do Android; o ícone do Couchy abre as configurações do launcher</string>
+    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da fileira de apps para acessar VPN, rede, relógio e configurações\n• A engrenagem abre as configurações do Android; os controles deslizantes abrem as configurações do launcher</string>
     <string name="wizard_rerun_note">Você pode executar este assistente novamente a qualquer momento em Configurações &gt; Sobre.</string>
     <string name="wizard_start">Começar a usar o Couchy</string>
     <string name="wizard_no_chooser">Este dispositivo não possui seletor de tela inicial — use o método ADB mostrado acima</string>

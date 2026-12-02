@@ -57,8 +57,10 @@ data class LauncherConfig(
     /** package of the app the VPN icon opens; empty = system VPN settings */
     val vpnApp: String = "",
     val showVpnButton: Boolean = true,
-    /** wrap the status-bar icons in the same glass panel as dock mode */
+    /** show a translucent panel behind the status-bar icons */
     val statusBarGlass: Boolean = true,
+    /** show a translucent panel behind the dock icons */
+    val dockGlass: Boolean = true,
     /** index into DATE_FORMATS; 0 = no date shown */
     val dateFormat: Int = 0,
     /** city name used for the optional Open-Meteo weather indicator */

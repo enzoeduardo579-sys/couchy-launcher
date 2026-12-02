@@ -17,14 +17,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -49,6 +47,7 @@ fun StatusBar(
     onVpnClick: () -> Unit,
     onNetworkClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onRamClear: () -> Unit,
     onLauncherSettingsClick: () -> Unit,
 ) {
     // Optional glass panel behind the icon cluster — same look as the dock
@@ -60,7 +59,9 @@ fun StatusBar(
             .background(Color.White.copy(alpha = 0.06f))
             .padding(horizontal = 12.dp, vertical = 4.dp)
     } else Modifier
-    val launcherSettingsDescription = stringResource(R.string.item_launcher_settings)
+    val clockStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
+    val clockColor = Color.White.copy(alpha = 0.75f)
+    val ramDescription = stringResource(R.string.status_ram_free, freeRamText)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -73,7 +74,7 @@ fun StatusBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Order: VPN · network · settings · date · clock (clock far right)
+        // Keep the RAM and launcher-settings actions adjacent and visually distinct.
         if (showVpn) {
             StatusIcon(
                 icon = AppIcons.Vpn,
@@ -94,10 +95,22 @@ fun StatusBar(
         )
         if (weatherConfigured) WeatherIndicator(weather)
         Text(
-            text = stringResource(R.string.status_ram_free, freeRamText),
+            text = freeRamText,
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.72f),
             modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        StatusIcon(
+            icon = AppIcons.Memory,
+            active = true,
+            contentDescription = "${stringResource(R.string.ram_clear)}: $ramDescription",
+            onClick = onRamClear,
+        )
+        StatusIcon(
+            icon = AppIcons.Display,
+            active = true,
+            contentDescription = stringResource(R.string.item_launcher_settings),
+            onClick = onLauncherSettingsClick,
         )
         StatusIcon(
             icon = AppIcons.Gear,
@@ -105,50 +118,20 @@ fun StatusBar(
             contentDescription = stringResource(R.string.item_android_settings),
             onClick = onSettingsClick,
         )
-        Surface(
-            onClick = onLauncherSettingsClick,
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = Color.White.copy(alpha = 0.22f),
-                contentColor = Color.White,
-                focusedContentColor = Color.White,
-            ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
-        ) {
-            Box(
-                Modifier.size(40.dp).semantics { contentDescription = launcherSettingsDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(com.conreo.couchytv.R.drawable.ic_couch),
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
         if (date.isNotEmpty()) {
             Text(
                 text = date,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Default,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = Color.White.copy(alpha = 0.75f),
+                style = clockStyle,
+                color = clockColor,
                 modifier = Modifier.padding(start = 10.dp),
             )
         }
-        if (time.length == 5) {
-            Text(
-                text = time,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = FontFamily.Default,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = Color.White,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
+        Text(
+            text = time,
+            style = clockStyle,
+            color = clockColor,
+            modifier = Modifier.padding(start = 10.dp),
+        )
       }
     }
 }
@@ -186,7 +169,7 @@ private fun WeatherIndicator(weather: WeatherReport?) {
 
 @Composable
 private fun WeatherGlyph(code: Int) {
-    Canvas(Modifier.size(20.dp)) {
+    Canvas(Modifier.size(18.dp)) {
         val unit = size.minDimension
         val white = Color.White.copy(alpha = 0.85f)
         val rain = Color(0xFF9DD7FF)
@@ -251,17 +234,17 @@ private fun StatusIcon(
             contentColor = Color.White,
             focusedContentColor = Color.White,
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
     ) {
         Box(
-            Modifier.size(40.dp).semantics { this.contentDescription = contentDescription },
+            Modifier.size(36.dp).semantics { this.contentDescription = contentDescription },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (active) 0.95f else 0.35f),
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
     }

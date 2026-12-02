@@ -531,6 +531,13 @@ private fun DisplayScreen(
             current = config.spacing.coerceIn(0, 4),
             onSelect = { v -> update { it.copy(spacing = v) } },
         )
+        SettingsItem(
+            selected = false,
+            onClick = { update { it.copy(dockGlass = !it.dockGlass) } },
+            headlineContent = { Text(stringResource(R.string.dock_glass)) },
+            supportingContent = { Text(stringResource(R.string.dock_glass_sub)) },
+            trailingContent = { CheckMark(checked = config.dockGlass) },
+        )
     }
 }
 

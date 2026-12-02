@@ -8,27 +8,25 @@
 package com.conreo.couchytv.ui
 
 import android.graphics.BitmapFactory
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -52,9 +49,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -66,15 +61,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.conreo.couchytv.Actions
 import com.conreo.couchytv.R
@@ -354,14 +345,11 @@ fun LauncherApp(rescanTick: Int) {
     val locale = androidx.core.os.ConfigurationCompat
         .getLocales(androidx.compose.ui.platform.LocalConfiguration.current)
         .get(0) ?: Locale.getDefault()
-    var localHour by remember { mutableIntStateOf(-1) }
     val time by produceState(initialValue = "", locale, resumeTick) {
         val fmt = SimpleDateFormat("HH:mm", locale)
         while (true) {
             val now = Date()
             value = fmt.format(now)
-            localHour = java.util.Calendar.getInstance().apply { time = now }
-                .get(java.util.Calendar.HOUR_OF_DAY)
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
         }
     }
@@ -375,8 +363,6 @@ fun LauncherApp(rescanTick: Int) {
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
         }
     }
-    val nightMode = localHour >= 22 || localHour < 6
-
     // New installs are auto-added to the FIRST section.
     LaunchedEffect(apps, appScan.isComplete) {
         if (!appScan.isComplete || apps.isEmpty()) return@LaunchedEffect
@@ -424,6 +410,21 @@ fun LauncherApp(rescanTick: Int) {
     // fresh list on every clock tick blocks DockArea from strong-skipping.
     val dockApps = remember(categorized) {
         categorized.flatMap { it.second }.distinctBy { it.pkg }
+    }
+    fun clearBackgroundApps() {
+        val packages = (AppRepository.memoryCache ?: apps).map { it.pkg }.distinct()
+        scope.launch {
+            val allowed = withContext(Dispatchers.IO) {
+                Actions.clearBackgroundApps(context.applicationContext, packages)
+            }
+            Actions.toast(
+                context,
+                context.getString(
+                    if (allowed) R.string.toast_ram_cleanup_requested
+                    else R.string.toast_ram_cleanup_restricted
+                ),
+            )
+        }
     }
     val accent = ACCENTS[config.accent.coerceIn(0, ACCENTS.size - 1)]
 
@@ -653,9 +654,6 @@ fun LauncherApp(rescanTick: Int) {
             } else {
                 Box(Modifier.fillMaxSize().background(presetBrush))
             }
-            if (videoWallpaper && nightMode) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
-            }
             when (config.scrimMode) {
                 4 -> {} // off
                 3 -> Box(Modifier.fillMaxSize().background(ScrimFull))
@@ -664,13 +662,26 @@ fun LauncherApp(rescanTick: Int) {
                 else -> Box(Modifier.fillMaxSize().background(ScrimTopBottom))
             }
 
+            var introShown by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(450L)
+                introShown = true
+            }
+            val introProgress by animateFloatAsState(
+                targetValue = if (introShown) 1f else 0f,
+                animationSpec = tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                label = "introProgress",
+            )
             Column(Modifier.fillMaxSize()) {
                 // The status bar sits ABOVE the content, so Up from the top row
                 // reaches it — and its height IS the content's top inset (the top
                 // padding is a function of the bar's height, nothing hardcoded).
                 // When hidden it collapses to a focusable 4dp strip; Up restores it.
                 var statusBarFocused by remember { mutableStateOf(false) }
-                val statusBarHeight = if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp
+                val statusBarHeight by animateDpAsState(
+                    targetValue = if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp,
+                    label = "statusBarHeight",
+                )
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -678,6 +689,10 @@ fun LauncherApp(rescanTick: Int) {
                         .clipToBounds()
                         .onFocusChanged { statusBarFocused = it.hasFocus }
                         .focusGroup()
+                        .graphicsLayer {
+                            translationY = (introProgress - 1f) * size.height
+                            alpha = introProgress
+                        }
                 ) {
                     StatusBar(
                         net = net,
@@ -694,6 +709,7 @@ fun LauncherApp(rescanTick: Int) {
                         },
                         onNetworkClick = { Actions.openNetworkSettings(context) },
                         onSettingsClick = { Actions.openSystemSettings(context) },
+                        onRamClear = ::clearBackgroundApps,
                         onLauncherSettingsClick = { showSettings = true },
                     )
                 }
@@ -706,24 +722,7 @@ fun LauncherApp(rescanTick: Int) {
                     moveFocus = moveFocus,
                     cardWidth = cardWidth,
                     gap = gap,
-                    cinemaMode = cinemaMode,
-                    onClearMemory = {
-                        val packages = (AppRepository.memoryCache ?: apps)
-                            .map { it.pkg }
-                            .distinct()
-                        scope.launch {
-                            val allowed = withContext(Dispatchers.IO) {
-                                Actions.clearBackgroundApps(context.applicationContext, packages)
-                            }
-                            Actions.toast(
-                                context,
-                                context.getString(
-                                    if (allowed) R.string.toast_ram_cleanup_requested
-                                    else R.string.toast_ram_cleanup_restricted
-                                ),
-                            )
-                        }
-                    },
+                    introShown = introShown,
                     onLaunch = { app -> if (movePkg == null) Actions.launchApp(context, app.pkg) },
                     onMenu = { app -> if (movePkg == null) menuFor = app },
                 )
@@ -776,10 +775,9 @@ fun LauncherApp(rescanTick: Int) {
     }
 }
 
-/* ----- dock: a compact, bottom-aligned horizontal row ----- */
+/* ----- dock: a single, left-aligned row at the bottom of the screen ----- */
 
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun DockArea(
     modifier: Modifier,
     apps: List<AppEntry>,
@@ -789,31 +787,22 @@ private fun DockArea(
     moveFocus: FocusRequester,
     cardWidth: Dp,
     gap: Dp,
-    cinemaMode: Boolean,
-    onClearMemory: () -> Unit,
+    introShown: Boolean,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val firstFocus = remember { FocusRequester() }
-    val lastAppFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var focusClaimed by remember { mutableStateOf(false) }
-    val glowAlpha = if (cinemaMode) 1f else {
-        rememberInfiniteTransition(label = "dockIndicator")
-            .animateFloat(
-                initialValue = 0.55f,
-                targetValue = 1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                    animation = tween(900),
-                    repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-                ),
-                label = "dockIndicatorGlow",
-            ).value
-    }
+    val dockEntrance by animateFloatAsState(
+        targetValue = if (introShown) 1f else 0f,
+        animationSpec = tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "dockEntrance",
+    )
 
-    LaunchedEffect(apps.isNotEmpty()) {
-        if (focusClaimed || apps.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(apps.isNotEmpty(), introShown) {
+        if (!introShown || focusClaimed || apps.isEmpty()) return@LaunchedEffect
         repeat(4) {
             if (!focusClaimed) {
                 withFrameNanos {}
@@ -822,113 +811,59 @@ private fun DockArea(
         }
     }
 
-    Box(modifier, contentAlignment = Alignment.BottomCenter) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            LazyRow(
-                state = listState,
-                modifier = Modifier.weight(1f).focusRestorer(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                items(apps.size, key = { apps[it].pkg }) { index ->
-                    val app = apps[index]
-                    var itemModifier: Modifier = Modifier
-                    if (index == 0) itemModifier = itemModifier.focusRequester(firstFocus)
-                    if (index == apps.lastIndex) itemModifier = itemModifier.focusRequester(lastAppFocus)
-                    if (app.pkg == movePkg) itemModifier = itemModifier.focusRequester(moveFocus)
-                    AppCard(
-                        app = app,
-                        isMoving = app.pkg == movePkg,
-                        isHidden = app.pkg in config.hidden,
-                        accent = accent,
-                        cardWidth = cardWidth,
-                        showLabel = config.showAppLabels,
-                        glowAlpha = glowAlpha,
-                        modifier = itemModifier,
-                        onSelectedChanged = { selected ->
-                            if (selected && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                                scope.launch { listState.animateScrollToItem(index) }
-                            }
-                        },
-                        onLaunch = { onLaunch(app) },
-                        onLongPress = { onMenu(app) },
-                    )
-                }
-            }
-            RamClearButton(
-                onClick = onClearMemory,
-                onHorizontalBack = {
-                    if (apps.isNotEmpty()) {
-                        scope.launch {
-                            listState.animateScrollToItem(apps.lastIndex)
-                            withFrameNanos {}
-                            lastAppFocus.requestFocus()
-                        }
-                    }
-                },
-                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RamClearButton(
-    onClick: () -> Unit,
-    onHorizontalBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val label = stringResource(R.string.ram_clear)
-    Surface(
-        onClick = onClick,
-        modifier = modifier.onPreviewKeyEvent { event ->
-            val isHorizontal = event.key == Key.DirectionLeft || event.key == Key.DirectionRight
-            if (isHorizontal && event.type == KeyEventType.KeyDown) {
-                onHorizontalBack()
-                true
-            } else {
-                false
-            }
+    BoxWithConstraints(
+        modifier.graphicsLayer {
+            translationY = (1f - dockEntrance) * size.height * 0.15f
+            alpha = dockEntrance
         },
-        shape = ClickableSurfaceDefaults.shape(CircleShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color(0xAA16181D),
-            focusedContainerColor = Color(0xDD30343C),
-            contentColor = Color.White,
-            focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
+        contentAlignment = Alignment.BottomStart,
     ) {
-        Box(
-            Modifier.size(48.dp).semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
+        val horizontalPadding = 14.dp
+        val availableWidth = (maxWidth - 48.dp).coerceAtLeast(0.dp)
+        val dockWidth = if (apps.isEmpty()) 0.dp else {
+            (cardWidth * apps.size + gap * (apps.size - 1) + horizontalPadding * 2)
+                .coerceAtMost(availableWidth)
+        }
+        val panelShape = SmoothCornerShape(LocalCornerRadius.current + 14.dp)
+        val dockModifier = Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = 24.dp)
+            .width(dockWidth)
+            .then(
+                if (config.dockGlass) {
+                    Modifier
+                        .background(Color(0xB3121418), panelShape)
+                        .background(Color.White.copy(alpha = 0.06f), panelShape)
+                } else Modifier
+            )
+            .padding(horizontal = horizontalPadding, vertical = 2.dp)
+
+        LazyRow(
+            state = listState,
+            modifier = dockModifier.fillMaxWidth().focusRestorer(),
+            contentPadding = PaddingValues(0.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
-            Canvas(Modifier.size(22.dp)) {
-                val color = Color.White.copy(alpha = 0.9f)
-                val width = size.minDimension * 0.11f
-                drawLine(
-                    color,
-                    Offset(size.width * 0.62f, size.height * 0.08f),
-                    Offset(size.width * 0.38f, size.height * 0.48f),
-                    width,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color,
-                    Offset(size.width * 0.38f, size.height * 0.48f),
-                    Offset(size.width * 0.58f, size.height * 0.48f),
-                    width,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color,
-                    Offset(size.width * 0.58f, size.height * 0.48f),
-                    Offset(size.width * 0.32f, size.height * 0.92f),
-                    width,
-                    cap = StrokeCap.Round,
+            items(apps.size, key = { apps[it].pkg }) { index ->
+                val app = apps[index]
+                var itemModifier: Modifier = Modifier
+                if (index == 0) itemModifier = itemModifier.focusRequester(firstFocus)
+                if (app.pkg == movePkg) itemModifier = itemModifier.focusRequester(moveFocus)
+                AppCard(
+                    app = app,
+                    isMoving = app.pkg == movePkg,
+                    isHidden = app.pkg in config.hidden,
+                    accent = accent,
+                    cardWidth = cardWidth,
+                    showLabel = config.showAppLabels,
+                    modifier = itemModifier,
+                    onSelectedChanged = { selected ->
+                        if (selected && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                            scope.launch { listState.animateScrollToItem(index) }
+                        }
+                    },
+                    onLaunch = { onLaunch(app) },
+                    onLongPress = { onMenu(app) },
                 )
             }
         }
