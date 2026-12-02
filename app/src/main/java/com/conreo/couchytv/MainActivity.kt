@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.conreo.couchytv.Actions
 import com.conreo.couchytv.ui.LauncherApp
 import java.util.Locale
 
@@ -24,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val pkg = intent.data?.schemeSpecificPart
+            if (pkg != null) Actions.invalidateApp(pkg)
             // Removals always rescan (the app may be on the grid). For installs and
             // changes, skip the full scan unless the package is actually launchable.
             val launchable = pkg != null && (

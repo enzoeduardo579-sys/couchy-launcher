@@ -30,6 +30,7 @@ data class AppEntry(
     /** 16:9 leanback banner if the app ships one, pre-rasterized (drawable released) */
     val banner: ImageBitmap?,
     val icon: ImageBitmap?,
+    val dominantColor: Color,
     val autoCategory: String,
     /** Tile color precomputed at scan time — never hashed during composition. */
     val tile: Color,
@@ -160,6 +161,7 @@ object AppRepository {
                         label = runCatching { ri.loadLabel(pm)?.toString() }.getOrNull() ?: pkg,
                         banner = banner?.asImageBitmap(),
                         icon = icon?.asImageBitmap(),
+                        dominantColor = dominantColor(banner ?: icon),
                         autoCategory = autoCategory(ai.applicationInfo),
                         tile = tileColor(pkg),
                         stamp = stamp,
@@ -228,6 +230,35 @@ object AppRepository {
             }
         }
         return bmp
+    }
+
+    private fun dominantColor(bitmap: Bitmap?): Color {
+        bitmap ?: return Color(0xFF6875A5)
+        val buckets = HashMap<Int, IntArray>()
+        val stepX = (bitmap.width / 10).coerceAtLeast(1)
+        val stepY = (bitmap.height / 10).coerceAtLeast(1)
+        for (y in stepY / 2 until bitmap.height step stepY) {
+            for (x in stepX / 2 until bitmap.width step stepX) {
+                val pixel = bitmap.getPixel(x, y)
+                val alpha = android.graphics.Color.alpha(pixel)
+                if (alpha < 160) continue
+                val red = android.graphics.Color.red(pixel)
+                val green = android.graphics.Color.green(pixel)
+                val blue = android.graphics.Color.blue(pixel)
+                val key = ((red shr 3) shl 10) or ((green shr 3) shl 5) or (blue shr 3)
+                val bucket = buckets.getOrPut(key) { IntArray(4) }
+                bucket[0]++
+                bucket[1] += red
+                bucket[2] += green
+                bucket[3] += blue
+            }
+        }
+        val bucket = buckets.values.maxByOrNull { it[0] } ?: return Color(0xFF6875A5)
+        return Color(
+            red = bucket[1] / bucket[0] / 255f,
+            green = bucket[2] / bucket[0] / 255f,
+            blue = bucket[3] / bucket[0] / 255f,
+        )
     }
 
     private fun autoCategory(ai: ApplicationInfo?): String {

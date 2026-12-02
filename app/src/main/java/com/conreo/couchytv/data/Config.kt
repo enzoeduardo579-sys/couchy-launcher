@@ -4,13 +4,16 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.compose.runtime.Immutable
 import com.conreo.couchytv.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import androidx.compose.runtime.Immutable
 
 @Serializable
 data class CategoryCfg(
@@ -58,6 +61,8 @@ data class LauncherConfig(
     val statusBarGlass: Boolean = true,
     /** index into DATE_FORMATS; 0 = no date shown */
     val dateFormat: Int = 0,
+    /** city name used for the optional Open-Meteo weather indicator */
+    val weatherCity: String = "",
     // ----- display options -----
     /** wallpaper dimming: 0 = top & bottom, 1 = top, 2 = bottom, 3 = full, 4 = off */
     val scrimMode: Int = 1, // Top
@@ -102,7 +107,7 @@ class ConfigStore(private val context: Context) {
         prefs[KEY_CONFIG]?.let {
             runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
         } ?: LauncherConfig(categories = defaultCategories(context))
-    }
+    }.flowOn(Dispatchers.IO)
 
     private fun defaultCategories(ctx: Context) = listOf(
         CategoryCfg("streaming", ctx.getString(R.string.cat_streaming)),
@@ -112,11 +117,13 @@ class ConfigStore(private val context: Context) {
     )
 
     suspend fun update(transform: (LauncherConfig) -> LauncherConfig) {
-        context.dataStore.edit { prefs ->
-            val current = prefs[KEY_CONFIG]?.let {
-                runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
-            } ?: LauncherConfig()
-            prefs[KEY_CONFIG] = json.encodeToString(transform(current))
+        withContext(Dispatchers.IO) {
+            context.dataStore.edit { prefs ->
+                val current = prefs[KEY_CONFIG]?.let {
+                    runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
+                } ?: LauncherConfig()
+                prefs[KEY_CONFIG] = json.encodeToString(transform(current))
+            }
         }
     }
 }

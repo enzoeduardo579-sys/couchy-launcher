@@ -6,9 +6,9 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +45,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -55,18 +58,27 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.conreo.couchytv.Actions
+import com.conreo.couchytv.R
 import com.conreo.couchytv.data.AppEntry
 import com.conreo.couchytv.data.AppRepository
 import com.conreo.couchytv.data.ConfigStore
 import com.conreo.couchytv.data.LAYOUT_DOCK
 import com.conreo.couchytv.data.LauncherConfig
 import com.conreo.couchytv.data.NetStatus
+import com.conreo.couchytv.data.WeatherReport
+import com.conreo.couchytv.data.WeatherRepository
 import com.conreo.couchytv.data.networkStatusFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -208,7 +220,6 @@ fun LauncherApp(rescanTick: Int) {
         value = AppScanState(scanned, isComplete = true)
     }
     val config = (configOrNull ?: run {
-        LoadingScreen()
         return
     }).copy(layout = LAYOUT_DOCK)
 
@@ -260,21 +271,53 @@ fun LauncherApp(rescanTick: Int) {
         return
     }
 
-    // Render as soon as the Dock's preferred apps are ready; the full list
-    // replaces this partial set when the background scan completes.
-    val apps = appScan.apps ?: run {
-        LoadingScreen()
-        return
-    }
+    // Keep the wallpaper visible while the app scan warms the Dock in the background.
+    val apps = appScan.apps.orEmpty()
     // flowOn(IO): the callbackFlow's initial compute() does ConnectivityManager
     // binder calls — keep them off the main thread on the first real frame.
     val net by remember { networkStatusFlow(context).flowOn(Dispatchers.IO) }
         .collectAsStateWithLifecycle(initialValue = NetStatus())
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val weather by produceState<WeatherReport?>(
+        initialValue = null,
+        config.weatherCity,
+        net.connected,
+    ) {
+        if (config.weatherCity.isBlank() || !net.connected) {
+            value = null
+            return@produceState
+        }
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                value = withContext(Dispatchers.IO) {
+                    WeatherRepository.fetch(config.weatherCity)
+                }
+                delay(2 * 60 * 60 * 1_000L)
+            }
+        }
+    }
 
     // Bump on every ON_RESUME so the clock/date refresh immediately after
     // sleep — they normally only tick on minute boundaries via produceState.
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     var resumeTick by remember { mutableIntStateOf(0) }
+    val freeRamBytes by produceState(initialValue = 0L, resumeTick) {
+        val activityManager =
+            context.getSystemService(android.content.Context.ACTIVITY_SERVICE)
+                as android.app.ActivityManager
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                value = withContext(Dispatchers.IO) {
+                    android.app.ActivityManager.MemoryInfo()
+                        .also(activityManager::getMemoryInfo)
+                        .availMem
+                }
+                delay(60_000L)
+            }
+        }
+    }
+    val freeRamText = if (freeRamBytes > 0L) {
+        android.text.format.Formatter.formatShortFileSize(context, freeRamBytes)
+    } else "--"
     var inactivityTick by remember { mutableIntStateOf(0) }
     var cinemaMode by remember { mutableStateOf(false) }
     var pauseAfterInactivity by remember { mutableStateOf(false) }
@@ -282,6 +325,10 @@ fun LauncherApp(rescanTick: Int) {
         inactivityTick++
         cinemaMode = false
         pauseAfterInactivity = false
+    }
+    LaunchedEffect(inactivityTick) {
+        delay(2_000L)
+        withContext(Dispatchers.Default) { System.gc() }
     }
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -300,10 +347,14 @@ fun LauncherApp(rescanTick: Int) {
     val locale = androidx.core.os.ConfigurationCompat
         .getLocales(androidx.compose.ui.platform.LocalConfiguration.current)
         .get(0) ?: Locale.getDefault()
+    var localHour by remember { mutableIntStateOf(-1) }
     val time by produceState(initialValue = "", locale, resumeTick) {
         val fmt = SimpleDateFormat("HH:mm", locale)
         while (true) {
-            value = fmt.format(Date())
+            val now = Date()
+            value = fmt.format(now)
+            localHour = java.util.Calendar.getInstance().apply { time = now }
+                .get(java.util.Calendar.HOUR_OF_DAY)
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
         }
     }
@@ -316,6 +367,7 @@ fun LauncherApp(rescanTick: Int) {
             value = fmt.format(Date())
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
         }
+        val nightMode = localHour >= 22 || localHour < 6
     }
 
     // New installs are auto-added to the FIRST section.
@@ -367,7 +419,6 @@ fun LauncherApp(rescanTick: Int) {
     }
     fun dismissSettings() {
         showSettings = false
-        scope.launch(Dispatchers.Default) { System.gc() }
     }
 
     // Drop empty sections: an empty row is dead space AND a focus trap that
@@ -571,6 +622,7 @@ fun LauncherApp(rescanTick: Int) {
                     speed = videoSpeed,
                     loop = false, // play once, then shuffle to the next aerial
                     pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
+                    cinemaMode = cinemaMode,
                     coverBrush = presetBrush,
                     parallax = videoParallax,
                     // Stream failed — a dead clip, or (at power-on) the network
@@ -585,6 +637,7 @@ fun LauncherApp(rescanTick: Int) {
                     speed = videoSpeed,
                     loop = true,
                     pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
+                    cinemaMode = cinemaMode,
                     coverBrush = presetBrush,
                     parallax = videoParallax,
                 )
@@ -597,6 +650,9 @@ fun LauncherApp(rescanTick: Int) {
                 )
             } else {
                 Box(Modifier.fillMaxSize().background(presetBrush))
+            }
+            if (videoWallpaper && nightMode) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
             }
             when (config.scrimMode) {
                 4 -> {} // off
@@ -626,6 +682,9 @@ fun LauncherApp(rescanTick: Int) {
                         net = net,
                         time = time,
                         date = date,
+                        freeRamText = freeRamText,
+                        weather = weather,
+                        weatherConfigured = config.weatherCity.isNotBlank(),
                         showVpn = config.showVpnButton,
                         glass = config.statusBarGlass,
                         onVpnClick = {
@@ -645,6 +704,24 @@ fun LauncherApp(rescanTick: Int) {
                     moveFocus = moveFocus,
                     cardWidth = cardWidth,
                     gap = gap,
+                    cinemaMode = cinemaMode,
+                    onClearMemory = {
+                        val packages = (AppRepository.memoryCache ?: apps)
+                            .map { it.pkg }
+                            .distinct()
+                        scope.launch {
+                            val allowed = withContext(Dispatchers.IO) {
+                                Actions.clearBackgroundApps(context.applicationContext, packages)
+                            }
+                            Actions.toast(
+                                context,
+                                context.getString(
+                                    if (allowed) R.string.toast_ram_cleanup_requested
+                                    else R.string.toast_ram_cleanup_restricted
+                                ),
+                            )
+                        }
+                    },
                     onItemSelected = { selectedDockIndex = it },
                     onLaunch = { app -> if (movePkg == null) Actions.launchApp(context, app.pkg) },
                     onMenu = { app -> if (movePkg == null) menuFor = app },
@@ -695,10 +772,6 @@ fun LauncherApp(rescanTick: Int) {
     }
     }
     }
-    // Keep the startup cover until the launcher has drawn a real frame.
-    var booted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { withFrameNanos {}; withFrameNanos {}; booted = true }
-    if (!booted) LoadingScreen()
     }
 }
 
@@ -714,6 +787,8 @@ private fun DockArea(
     moveFocus: FocusRequester,
     cardWidth: Dp,
     gap: Dp,
+    cinemaMode: Boolean,
+    onClearMemory: () -> Unit,
     onItemSelected: (Int) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
@@ -722,16 +797,18 @@ private fun DockArea(
     val firstFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var focusClaimed by remember { mutableStateOf(false) }
-    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "dockIndicator")
-    val glowAlpha by pulse.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "dockIndicatorGlow",
-    )
+    val glowAlpha = if (cinemaMode) 1f else {
+        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "dockIndicator")
+        pulse.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "dockIndicatorGlow",
+        ).value
+    }
 
     LaunchedEffect(apps.isNotEmpty()) {
         if (focusClaimed || apps.isEmpty()) return@LaunchedEffect
@@ -747,7 +824,7 @@ private fun DockArea(
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp).focusRestorer(),
-            contentPadding = PaddingValues(horizontal = 44.dp),
+            contentPadding = PaddingValues(start = 44.dp, end = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             items(apps.size, key = { apps[it].pkg }) { index ->
@@ -779,6 +856,61 @@ private fun DockArea(
                 )
             }
         }
+        RamClearButton(
+            onClick = onClearMemory,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 18.dp),
+        )
+    }
+}
+
+@Composable
+private fun RamClearButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.ram_clear)
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color(0xAA16181D),
+            focusedContainerColor = Color(0xDD30343C),
+            contentColor = Color.White,
+            focusedContentColor = Color.White,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
+    ) {
+        Box(
+            Modifier.size(48.dp).semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(22.dp)) {
+                val color = Color.White.copy(alpha = 0.9f)
+                val width = size.minDimension * 0.11f
+                drawLine(
+                    color,
+                    Offset(size.width * 0.62f, size.height * 0.08f),
+                    Offset(size.width * 0.38f, size.height * 0.48f),
+                    width,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color,
+                    Offset(size.width * 0.38f, size.height * 0.48f),
+                    Offset(size.width * 0.58f, size.height * 0.48f),
+                    width,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color,
+                    Offset(size.width * 0.58f, size.height * 0.48f),
+                    Offset(size.width * 0.32f, size.height * 0.92f),
+                    width,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
     }
 }
 
@@ -806,6 +938,22 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
         .build()
 }
 
+private val hardwareCodecNames by lazy {
+    android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).codecInfos
+        .asSequence()
+        .filterNot { it.isEncoder }
+        .filter { codec ->
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                codec.isHardwareAccelerated
+            } else {
+                !codec.name.startsWith("OMX.google.") &&
+                    !codec.name.startsWith("c2.android.")
+            }
+        }
+        .map { it.name }
+        .toSet()
+}
+
 /**
  * Live video wallpaper behind the launcher, muted, aspect-filled, via ExoPlayer.
  * [loop] true replays the same clip (a user's own single video); false plays it
@@ -819,6 +967,7 @@ private fun VideoWallpaper(
     speed: Float = 1f,
     loop: Boolean = true,
     pausePlayback: Boolean = false,
+    cinemaMode: Boolean = false,
     coverBrush: Brush,
     parallax: Animatable<Float, AnimationVector1D>,
     onEnded: () -> Unit = {},
@@ -836,8 +985,8 @@ private fun VideoWallpaper(
     var firstFrameGen by remember { mutableIntStateOf(0) }
 
     // The ExoPlayer — and its hardware video decoder, surface and buffers — is
-    // built when the launcher is visible (ON_START) and RELEASED the moment it's
-    // hidden (ON_STOP). Holding a scarce hardware codec for a wallpaper nobody's
+    // built when the launcher is visible (ON_RESUME) and released on ON_PAUSE.
+    // Holding a scarce hardware codec for a wallpaper nobody's
     // watching while another app is foreground is the launcher's biggest
     // background cost and a needless kill risk; the app list stays warm in memory and
     // the clip re-prepares in a few hundred ms on return. A released decoder also
@@ -845,8 +994,20 @@ private fun VideoWallpaper(
     var player by remember { mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null) }
     DisposableEffect(lifecycleOwner) {
         fun build(): androidx.media3.exoplayer.ExoPlayer {
+            val codecSelector =
+                androidx.media3.exoplayer.mediacodec.MediaCodecSelector { mimeType, secure, tunneling ->
+                    val decoders =
+                        androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT
+                            .getDecoderInfos(mimeType, secure, tunneling)
+                    if (mimeType.startsWith("video/")) {
+                        decoders.filter { it.name in hardwareCodecNames }
+                    } else {
+                        decoders
+                    }
+                }
             val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(context)
-                .setEnableDecoderFallback(true) // fall back to SW decoder on odd clips
+                .setEnableDecoderFallback(false)
+                .setMediaCodecSelector(codecSelector)
             // Stream through a trust-all OkHttp client: Apple's sylvan.apple.com
             // serves a cert chain many TV trust stores can't validate ("Trust
             // anchor not found"), which fails the TLS handshake → the aerial never
@@ -858,6 +1019,7 @@ private fun VideoWallpaper(
             return androidx.media3.exoplayer.ExoPlayer.Builder(context)
                 .setRenderersFactory(renderers)
                 .setMediaSourceFactory(sourceFactory)
+                .setWakeMode(androidx.media3.common.C.WAKE_MODE_NONE)
                 // A muted, non-interactive wallpaper never seeks, so the default
                 // 50s buffer just pins ~25-30MB of RAM. Trim it — but keep >=15s
                 // max so a slow TV network doesn't rebuffer visibly on the loop.
@@ -879,20 +1041,20 @@ private fun VideoWallpaper(
         }
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_START ->
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME ->
                     if (player == null) player = build()
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
                     player?.let { runCatching { it.release() } }
                     player = null
                 }
                 else -> {}
             }
         }
-        // Already visible when we enter composition (first launch, config change) →
-        // build now instead of waiting for the next ON_START.
+        // Already resumed when we enter composition (first launch, config change) →
+        // build now instead of waiting for the next ON_RESUME.
         if (player == null &&
             lifecycleOwner.lifecycle.currentState
-                .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
         ) {
             player = build()
         }
@@ -911,9 +1073,9 @@ private fun VideoWallpaper(
         player?.setPlaybackSpeed(speed)
         player?.playWhenReady = !pausePlayback
     }
-    val playbackProgress by produceState(0f, player, uri, pausePlayback) {
+    val playbackProgress by produceState(0f, player, uri, pausePlayback, cinemaMode) {
         val activePlayer = player ?: return@produceState
-        while (!pausePlayback) {
+        while (!pausePlayback && !cinemaMode) {
             val duration = activePlayer.duration
             value = if (duration > 0L) {
                 (activePlayer.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
@@ -1009,34 +1171,6 @@ private fun VideoWallpaper(
                 .fillMaxWidth(playbackProgress)
                 .height(1.dp)
                 .background(Color.White.copy(alpha = 0.8f))
-        )
-    }
-}
-
-/** Sober startup screen: dark backdrop + a minimal spinning arc, nothing else. */
-@Composable
-private fun LoadingScreen() {
-    Box(
-        Modifier.fillMaxSize().background(Color(0xFF101216)),
-        contentAlignment = Alignment.Center,
-    ) {
-        // The couch logo, gently breathing, instead of a generic spinner.
-        val transition = rememberInfiniteTransition(label = "load")
-        val scale by transition.animateFloat(
-            initialValue = 0.9f,
-            targetValue = 1.06f,
-            animationSpec = infiniteRepeatable(
-                tween(950, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                androidx.compose.animation.core.RepeatMode.Reverse,
-            ),
-            label = "pulse",
-        )
-        Image(
-            painter = androidx.compose.ui.res.painterResource(com.conreo.couchytv.R.drawable.ic_couch),
-            contentDescription = null,
-            modifier = Modifier
-                .size(88.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale },
         )
     }
 }

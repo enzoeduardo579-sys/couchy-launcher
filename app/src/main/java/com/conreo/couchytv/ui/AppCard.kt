@@ -1,6 +1,11 @@
 package com.conreo.couchytv.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,13 +42,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.conreo.couchytv.Actions
 import com.conreo.couchytv.data.AppEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppCard(
@@ -57,6 +69,7 @@ fun AppCard(
     onLaunch: () -> Unit,
     onLongPress: () -> Unit,
 ) {
+    val context = LocalContext.current
     val cardShape = SmoothCornerShape(LocalCornerRadius.current)
     var selected by remember(app.pkg) { mutableStateOf(false) }
     var downAt by remember { mutableLongStateOf(0L) }
@@ -64,6 +77,28 @@ fun AppCard(
     var longPressAt by remember { mutableLongStateOf(0L) }
     val desaturated = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.45f) })
+    }
+    val kenBurnsScale = if (selected) {
+        rememberInfiniteTransition(label = "kenBurns-${app.pkg}").animateFloat(
+            initialValue = 1f,
+            targetValue = 1.055f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(16_000, easing = LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "kenBurnsScale",
+        )
+    } else {
+        remember(app.pkg) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    }
+
+    LaunchedEffect(selected, app.pkg) {
+        if (selected) {
+            delay(500L)
+            withContext(Dispatchers.IO) {
+                Actions.preloadApp(context.applicationContext, app.pkg)
+            }
+        }
     }
 
     fun fireLongPress() {
@@ -117,35 +152,87 @@ fun AppCard(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .clip(cardShape),
+                    .aspectRatio(16f / 9f),
                 contentAlignment = Alignment.Center,
             ) {
-                val imageModifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = if (selected) 1f else 0.75f }
-                if (app.banner != null) {
-                    Image(
-                        bitmap = app.banner,
-                        contentDescription = app.label,
-                        contentScale = ContentScale.Crop,
-                        colorFilter = if (selected) null else desaturated,
-                        modifier = imageModifier,
-                    )
-                } else if (app.icon != null) {
-                    Image(
-                        bitmap = app.icon,
-                        contentDescription = app.label,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = if (selected) null else desaturated,
-                        modifier = imageModifier.padding(28.dp),
-                    )
-                }
-                if (isHidden) {
+                if (selected) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.35f))
+                            .graphicsLayer(scaleX = 1.16f, scaleY = 1.2f)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        app.dominantColor.copy(alpha = 0.34f),
+                                        Color.Transparent,
+                                    ),
+                                )
+                            )
+                    )
+                }
+                Box(
+                    Modifier.fillMaxSize().clip(cardShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val imageModifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = if (selected) 1f else 0.75f
+                            scaleX = kenBurnsScale.value
+                            scaleY = kenBurnsScale.value
+                        }
+                    if (app.banner != null) {
+                        Image(
+                            bitmap = app.banner,
+                            contentDescription = app.label,
+                            contentScale = ContentScale.Crop,
+                            colorFilter = if (selected) null else desaturated,
+                            modifier = imageModifier,
+                        )
+                    } else if (app.icon != null) {
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = app.label,
+                            contentScale = ContentScale.Fit,
+                            colorFilter = if (selected) null else desaturated,
+                            modifier = imageModifier.padding(28.dp),
+                        )
+                    }
+                    if (selected) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        colors = listOf(
+                                            app.dominantColor.copy(alpha = 0.16f),
+                                            Color.Transparent,
+                                        ),
+                                    )
+                                )
+                        )
+                    }
+                    if (isHidden) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.35f))
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = 0.58f),
+                                        Color.Transparent,
+                                    )
+                                )
+                            )
                     )
                 }
             }

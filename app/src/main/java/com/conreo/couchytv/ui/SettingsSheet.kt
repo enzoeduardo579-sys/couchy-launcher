@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -901,6 +900,7 @@ private fun StatusBarScreen(
 ) {
     val scope = rememberCoroutineScope()
     var pickVpn by remember { mutableStateOf(false) }
+    var editWeatherCity by remember { mutableStateOf(false) }
     val vpnLabel = apps.firstOrNull { it.pkg == config.vpnApp }?.label ?: stringResource(R.string.vpn_system)
 
     Column(
@@ -927,6 +927,17 @@ private fun StatusBarScreen(
             headlineContent = { Text(stringResource(R.string.statusbar_glass)) },
             supportingContent = { Text(stringResource(R.string.statusbar_glass_sub)) },
             trailingContent = { CheckMark(checked = config.statusBarGlass) },
+        )
+        SettingsItem(
+            selected = false,
+            onClick = { editWeatherCity = true },
+            headlineContent = { Text(stringResource(R.string.weather_city)) },
+            supportingContent = {
+                Text(stringResource(R.string.weather_city_sub))
+            },
+            trailingContent = {
+                if (config.weatherCity.isNotBlank()) Text(config.weatherCity)
+            },
         )
         run {
             val idx = config.dateFormat.coerceIn(0, DATE_FORMATS.size - 1)
@@ -956,6 +967,19 @@ private fun StatusBarScreen(
             headlineContent = { Text(stringResource(R.string.vpn_opens)) },
             supportingContent = { Text(vpnLabel) },
             leadingContent = { Icon(AppIcons.Vpn, contentDescription = null) },
+        )
+    }
+
+    if (editWeatherCity) {
+        RenameDialog(
+            title = stringResource(R.string.weather_city_title),
+            initial = config.weatherCity,
+            allowBlank = true,
+            onSave = { city ->
+                scope.launch { store.update { it.copy(weatherCity = city) } }
+                editWeatherCity = false
+            },
+            onDismiss = { editWeatherCity = false },
         )
     }
 
@@ -1140,6 +1164,7 @@ private fun CategoriesScreen(
 
     renameFor?.let { cat ->
         RenameDialog(
+            title = stringResource(R.string.rename_section),
             initial = cat.name,
             onSave = { newName ->
                 scope.launch {
@@ -1159,7 +1184,9 @@ private fun CategoriesScreen(
 /** Pencil dialog: the ONLY place with a text field, so D-pad browsing never lands in an editor. */
 @Composable
 private fun RenameDialog(
+    title: String,
     initial: String,
+    allowBlank: Boolean = false,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1170,7 +1197,7 @@ private fun RenameDialog(
             colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
             Column(Modifier.width(340.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(stringResource(R.string.rename_section), style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 val f = initialFocus()
                 Box(
                     Modifier
@@ -1186,13 +1213,17 @@ private fun RenameDialog(
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(
-                            onDone = { if (name.isNotBlank()) onSave(name.trim()) }
+                            onDone = {
+                                if (allowBlank || name.isNotBlank()) onSave(name.trim())
+                            }
                         ),
                         modifier = Modifier.fillMaxWidth().focusRequester(f),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { if (name.isNotBlank()) onSave(name.trim()) }) { Text(stringResource(R.string.save)) }
+                    Button(onClick = {
+                        if (allowBlank || name.isNotBlank()) onSave(name.trim())
+                    }) { Text(stringResource(R.string.save)) }
                     Button(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 }
             }
