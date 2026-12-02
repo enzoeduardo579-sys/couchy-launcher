@@ -367,8 +367,8 @@ fun LauncherApp(rescanTick: Int) {
             value = fmt.format(Date())
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
         }
-        val nightMode = localHour >= 22 || localHour < 6
     }
+    val nightMode = localHour >= 22 || localHour < 6
 
     // New installs are auto-added to the FIRST section.
     LaunchedEffect(apps, appScan.isComplete) {
@@ -778,6 +778,7 @@ fun LauncherApp(rescanTick: Int) {
 /* ----- dock: one transparent, bottom-aligned banner row ----- */
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun DockArea(
     modifier: Modifier,
     apps: List<AppEntry>,
@@ -815,7 +816,7 @@ private fun DockArea(
         repeat(4) {
             if (!focusClaimed) {
                 withFrameNanos {}
-                focusClaimed = runCatching { firstFocus.requestFocus() }.getOrDefault(false)
+                focusClaimed = runCatching { firstFocus.requestFocus() }.getOrNull() == true
             }
         }
     }
