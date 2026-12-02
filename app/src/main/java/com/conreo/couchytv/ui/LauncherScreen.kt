@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -300,6 +301,7 @@ fun LauncherApp(rescanTick: Int) {
     // Bump on every ON_RESUME so the clock/date refresh immediately after
     // sleep — they normally only tick on minute boundaries via produceState.
     var resumeTick by remember { mutableIntStateOf(0) }
+    var homeReturnTick by remember { mutableIntStateOf(0) }
     val freeRamBytes by produceState(initialValue = 0L, resumeTick) {
         val activityManager =
             context.getSystemService(android.content.Context.ACTIVITY_SERVICE)
@@ -331,14 +333,25 @@ fun LauncherApp(rescanTick: Int) {
         withContext(Dispatchers.Default) { System.gc() }
     }
     DisposableEffect(lifecycleOwner) {
+        var hasResumed = false
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                if (hasResumed) homeReturnTick++ else hasResumed = true
                 resumeTick++
                 recordUserActivity()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val homeReturnProgress = remember { Animatable(1f) }
+    LaunchedEffect(homeReturnTick) {
+        if (homeReturnTick == 0) return@LaunchedEffect
+        homeReturnProgress.snapTo(0f)
+        homeReturnProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(120, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        )
     }
 
     // Format with the app's current locale (reflects the language override, and
@@ -516,8 +529,8 @@ fun LauncherApp(rescanTick: Int) {
         WALLPAPERS[config.wallpaper.coerceIn(0, WALLPAPERS.size - 1)].brush()
     }
 
-    // ----- Built-in aerial videos: the manifests ship with the launcher, so
-    // there's no external dependency — pick one, rotate every 10 minutes. -----
+        // ----- Built-in aerial videos: the manifests ship with the launcher, so
+        // there's no external dependency — rotate every 90 seconds. -----
     var prefetchedAerial by remember { mutableStateOf<String?>(null) }
     var prefetchedAerialSource by remember { mutableIntStateOf(-1) }
     val aerialWallpaper by produceState<String?>(
@@ -541,7 +554,7 @@ fun LauncherApp(rescanTick: Int) {
             ?: aerials.filterNot { it == current }.randomOrNull()
             ?: aerials.random()
         value = next
-        delay(10 * 60_000L)
+        delay(AERIAL_ROTATION_INTERVAL_MS)
         wallpaperVersion++
     }
     LaunchedEffect(config.useBuiltinAerials, config.builtinSource, aerialWallpaper) {
@@ -675,7 +688,15 @@ fun LauncherApp(rescanTick: Int) {
                 animationSpec = tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                 label = "introProgress",
             )
-            Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val progress = homeReturnProgress.value
+                        alpha = 0.96f + 0.04f * progress
+                        translationY = (1f - progress) * 6.dp.toPx()
+                    }
+            ) {
                 // The status bar sits ABOVE the content, so Up from the top row
                 // reaches it — and its height IS the content's top inset (the top
                 // padding is a function of the bar's height, nothing hardcoded).
@@ -832,7 +853,10 @@ private fun DockArea(
             translationY = (1f - dockEntrance) * size.height * 0.15f
             alpha = dockEntrance
         },
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = BiasAlignment(
+            horizontalBias = (config.dockHorizontalPosition.coerceIn(0, 100) / 50f) - 1f,
+            verticalBias = (config.dockVerticalPosition.coerceIn(0, 100) / 50f) - 1f,
+        ),
     ) {
         val horizontalPadding = 14.dp * dockScale
         val rowSideInset = cardWidth * 0.22f
@@ -845,8 +869,7 @@ private fun DockArea(
         }
         val panelShape = SmoothCornerShape(LocalCornerRadius.current + 14.dp)
         val dockModifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(start = 24.dp, bottom = 24.dp * dockScale)
+            .padding(horizontal = 24.dp, vertical = 24.dp * dockScale)
             .width(dockWidth)
             .then(
                 if (config.dockGlass) {
@@ -919,6 +942,7 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
 
 private const val WALLPAPER_CACHE_MAX_BYTES = 256L * 1024L * 1024L
 private const val WALLPAPER_PREFETCH_BYTES = 2L * 1024L * 1024L
+private const val AERIAL_ROTATION_INTERVAL_MS = 90_000L
 private val wallpaperCacheLock = Any()
 
 @Volatile
@@ -1046,6 +1070,8 @@ private fun VideoWallpaper(
     // Keep the cover until the first frame is rendered, then fade it away quickly.
     val alpha = remember { androidx.compose.animation.core.Animatable(0f) }
     var firstFrameGen by remember { mutableIntStateOf(0) }
+    var revealAfterFrame by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    var sourceReadyForFrames by remember { mutableStateOf(false) }
 
     // Keep the player and its SurfaceView attached while another app is in front.
     // Pausing preserves the last rendered frame and avoids rebuilding the decoder
@@ -1132,12 +1158,19 @@ private fun VideoWallpaper(
         p.addListener(listener)
         onDispose { p.removeListener(listener) }
     }
-    // Load each selected clip; the player stays prepared while the activity pauses.
+    // Load each selected clip; fade through the cover so switching aerials never
+    // exposes a hard cut between the old and new SurfaceView frames.
     LaunchedEffect(player, uri) {
         val p = player ?: return@LaunchedEffect
-        // Cover the previous clip immediately; don't delay preparing the next source.
-        alpha.snapTo(0f)
-        val genBefore = firstFrameGen
+        sourceReadyForFrames = false
+        if (firstFrameGen > 0 && alpha.value > 0f) {
+            alpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        } else {
+            alpha.snapTo(0f)
+        }
         try {
             val mediaSource = createWallpaperMediaSource(context, uri)
             val playbackSource = maxDurationMs?.let { durationMs ->
@@ -1147,8 +1180,10 @@ private fun VideoWallpaper(
                     durationMs * 1_000L,
                 )
             } ?: mediaSource
+            revealAfterFrame = firstFrameGen + 1
             p.setMediaSource(playbackSource)
             p.prepare()
+            sourceReadyForFrames = true
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -1165,14 +1200,19 @@ private fun VideoWallpaper(
         // an error and drop to the gradient. Skip unless resumed.
         val resumed = lifecycleOwner.lifecycle.currentState
             .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        if (firstFrameGen == genBefore && resumed && !latestPausePlayback) {
+        if (firstFrameGen < revealAfterFrame && resumed && !latestPausePlayback) {
             android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 2.5s), skipping: $uri")
             onError()
         }
     }
-    // Reveal the rendered frame immediately so the loading cover doesn't linger.
-    LaunchedEffect(firstFrameGen) {
-        if (firstFrameGen > 0) alpha.snapTo(1f)
+    // Animate the cover away on the first frame of the newly prepared source.
+    LaunchedEffect(firstFrameGen, revealAfterFrame, sourceReadyForFrames) {
+        if (sourceReadyForFrames && firstFrameGen >= revealAfterFrame) {
+            alpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(550, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
     }
     LaunchedEffect(preloadUri) {
         val next = preloadUri ?: return@LaunchedEffect

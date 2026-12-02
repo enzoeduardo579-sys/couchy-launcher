@@ -82,6 +82,10 @@ data class LauncherConfig(
     val language: String = "",
     /** 0 = carousel (fixed selection), 1 = grid, 2 = dock */
     val layout: Int = 2, // Dock
+    /** Dock position as a percentage of the available horizontal travel (0 = left). */
+    val dockHorizontalPosition: Int = 0,
+    /** Dock position as a percentage of the available vertical travel (100 = bottom). */
+    val dockVerticalPosition: Int = 100,
 )
 
 const val LAYOUT_CAROUSEL = 0

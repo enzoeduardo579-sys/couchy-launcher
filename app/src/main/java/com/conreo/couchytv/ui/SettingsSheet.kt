@@ -531,6 +531,22 @@ private fun DisplayScreen(
             current = config.spacing.coerceIn(0, 4),
             onSelect = { v -> update { it.copy(spacing = v) } },
         )
+        SelectorRow(
+            label = stringResource(R.string.dock_horizontal_position),
+            value = "${config.dockHorizontalPosition.coerceIn(0, 100)}%",
+            description = stringResource(R.string.dock_horizontal_position_sub),
+            steps = 21,
+            current = config.dockHorizontalPosition.coerceIn(0, 100) / 5,
+            onSelect = { v -> update { it.copy(dockHorizontalPosition = v * 5) } },
+        )
+        SelectorRow(
+            label = stringResource(R.string.dock_vertical_position),
+            value = "${config.dockVerticalPosition.coerceIn(0, 100)}%",
+            description = stringResource(R.string.dock_vertical_position_sub),
+            steps = 21,
+            current = config.dockVerticalPosition.coerceIn(0, 100) / 5,
+            onSelect = { v -> update { it.copy(dockVerticalPosition = v * 5) } },
+        )
         SettingsItem(
             selected = false,
             onClick = { update { it.copy(dockGlass = !it.dockGlass) } },

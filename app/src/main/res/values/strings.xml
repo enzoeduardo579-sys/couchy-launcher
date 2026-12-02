@@ -105,6 +105,10 @@
     <string name="roundness">Roundness</string>
     <string name="icon_size">Icon size</string>
     <string name="spacing">Spacing</string>
+    <string name="dock_horizontal_position">Dock horizontal position</string>
+    <string name="dock_horizontal_position_sub" formatted="false">0% left · 100% right</string>
+    <string name="dock_vertical_position">Dock vertical position</string>
+    <string name="dock_vertical_position_sub" formatted="false">0% top · 100% bottom</string>
     <string name="dock_glass">Dock glass background</string>
     <string name="dock_glass_sub">Show a translucent panel behind the dock icons</string>
     <string name="size_xs">XS</string>

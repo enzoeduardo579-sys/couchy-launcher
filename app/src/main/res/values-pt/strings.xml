@@ -91,6 +91,10 @@
     <string name="roundness">Arredondamento</string>
     <string name="icon_size">Tamanho do ícone</string>
     <string name="spacing">Espaçamento</string>
+    <string name="dock_horizontal_position">Posição horizontal do Dock</string>
+    <string name="dock_horizontal_position_sub" formatted="false">0% à esquerda · 100% à direita</string>
+    <string name="dock_vertical_position">Posição vertical do Dock</string>
+    <string name="dock_vertical_position_sub" formatted="false">0% no topo · 100% embaixo</string>
     <string name="dock_glass">Fundo de vidro do Dock</string>
     <string name="dock_glass_sub">Mostrar painel translúcido atrás dos ícones do Dock</string>
     <string name="size_xs">XS</string>
