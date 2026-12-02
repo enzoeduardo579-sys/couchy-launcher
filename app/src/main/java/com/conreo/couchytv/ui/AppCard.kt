@@ -73,16 +73,16 @@ fun AppCard(
     val focusScale by animateFloatAsState(
         targetValue = if (selected) 1.10f else 1f,
         animationSpec = spring(
-            dampingRatio = 0.8f,
-            stiffness = Spring.StiffnessMediumLow,
+            dampingRatio = 0.9f,
+            stiffness = Spring.StiffnessLow,
         ),
         label = "focusScale",
     )
     val dominantGlow by animateFloatAsState(
         targetValue = if (selected) 0.34f else 0f,
         animationSpec = spring(
-            dampingRatio = 0.8f,
-            stiffness = Spring.StiffnessMediumLow,
+            dampingRatio = 0.9f,
+            stiffness = Spring.StiffnessLow,
         ),
         label = "dominantGlow",
     )

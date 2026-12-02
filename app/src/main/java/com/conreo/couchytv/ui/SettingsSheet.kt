@@ -80,6 +80,7 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 
 private val format = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
@@ -535,17 +536,17 @@ private fun DisplayScreen(
             label = stringResource(R.string.dock_horizontal_position),
             value = "${config.dockHorizontalPosition.coerceIn(0, 100)}%",
             description = stringResource(R.string.dock_horizontal_position_sub),
-            steps = 21,
-            current = config.dockHorizontalPosition.coerceIn(0, 100) / 5,
-            onSelect = { v -> update { it.copy(dockHorizontalPosition = v * 5) } },
+            steps = 35,
+            current = dockPositionStep(config.dockHorizontalPosition),
+            onSelect = { v -> update { it.copy(dockHorizontalPosition = dockPositionPercent(v)) } },
         )
         SelectorRow(
             label = stringResource(R.string.dock_vertical_position),
             value = "${config.dockVerticalPosition.coerceIn(0, 100)}%",
             description = stringResource(R.string.dock_vertical_position_sub),
-            steps = 21,
-            current = config.dockVerticalPosition.coerceIn(0, 100) / 5,
-            onSelect = { v -> update { it.copy(dockVerticalPosition = v * 5) } },
+            steps = 35,
+            current = dockPositionStep(config.dockVerticalPosition),
+            onSelect = { v -> update { it.copy(dockVerticalPosition = dockPositionPercent(v)) } },
         )
         SettingsItem(
             selected = false,
@@ -556,6 +557,12 @@ private fun DisplayScreen(
         )
     }
 }
+
+private fun dockPositionStep(position: Int): Int =
+    if (position >= 100) 34 else (position.coerceIn(0, 100) / 3f).roundToInt()
+
+private fun dockPositionPercent(step: Int): Int =
+    if (step >= 34) 100 else step.coerceIn(0, 33) * 3
 
 /**
  * D-pad selector row: Left/Right changes the value directly, OK cycles.

@@ -322,11 +322,9 @@ fun LauncherApp(rescanTick: Int) {
     } else "--"
     var inactivityTick by remember { mutableIntStateOf(0) }
     var cinemaMode by remember { mutableStateOf(false) }
-    var pauseAfterInactivity by remember { mutableStateOf(false) }
     fun recordUserActivity() {
         inactivityTick++
         cinemaMode = false
-        pauseAfterInactivity = false
     }
     LaunchedEffect(inactivityTick) {
         delay(2_000L)
@@ -350,7 +348,7 @@ fun LauncherApp(rescanTick: Int) {
         homeReturnProgress.snapTo(0f)
         homeReturnProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(120, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         )
     }
 
@@ -404,12 +402,9 @@ fun LauncherApp(rescanTick: Int) {
     var wallpaperVersion by remember { mutableIntStateOf(0) }
     LaunchedEffect(inactivityTick, showSettings, menuFor, movePkg) {
         cinemaMode = false
-        pauseAfterInactivity = false
         if (showSettings || menuFor != null || movePkg != null) return@LaunchedEffect
         delay(15_000L)
         cinemaMode = true
-        delay(45_000L)
-        pauseAfterInactivity = true
     }
     fun dismissSettings() {
         showSettings = false
@@ -554,8 +549,6 @@ fun LauncherApp(rescanTick: Int) {
             ?: aerials.filterNot { it == current }.randomOrNull()
             ?: aerials.random()
         value = next
-        delay(AERIAL_ROTATION_INTERVAL_MS)
-        wallpaperVersion++
     }
     LaunchedEffect(config.useBuiltinAerials, config.builtinSource, aerialWallpaper) {
         prefetchedAerial = null
@@ -642,7 +635,6 @@ fun LauncherApp(rescanTick: Int) {
                     uri = aerial,
                     speed = videoSpeed,
                     loop = false, // play once, then shuffle to the next aerial
-                    pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
                     coverBrush = presetBrush,
                     preloadUri = prefetchedAerial,
                     maxDurationMs = AERIAL_MAX_DURATION_MS,
@@ -657,7 +649,6 @@ fun LauncherApp(rescanTick: Int) {
                     uri = config.videoUri,
                     speed = videoSpeed,
                     loop = true,
-                    pausePlayback = showSettings || menuFor != null || pauseAfterInactivity,
                     coverBrush = presetBrush,
                 )
             } else if (wallpaperSharp != null) {
@@ -685,10 +676,10 @@ fun LauncherApp(rescanTick: Int) {
             }
             val introProgress by animateFloatAsState(
                 targetValue = if (introShown) 1f else 0f,
-                animationSpec = tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                animationSpec = tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                 label = "introProgress",
             )
-            Column(
+            Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
@@ -697,52 +688,8 @@ fun LauncherApp(rescanTick: Int) {
                         translationY = (1f - progress) * 6.dp.toPx()
                     }
             ) {
-                // The status bar sits ABOVE the content, so Up from the top row
-                // reaches it — and its height IS the content's top inset (the top
-                // padding is a function of the bar's height, nothing hardcoded).
-                // When hidden it collapses to a focusable 4dp strip; Up restores it.
-                var statusBarFocused by remember { mutableStateOf(false) }
-                val statusBarScale = STATUS_BAR_SCALE / uiScale
-                val statusBarHeight by animateDpAsState(
-                    targetValue = (if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp) *
-                        statusBarScale,
-                    label = "statusBarHeight",
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(statusBarHeight)
-                        .clipToBounds()
-                        .onFocusChanged { statusBarFocused = it.hasFocus }
-                        .focusGroup()
-                        .graphicsLayer {
-                            translationY = (introProgress - 1f) * size.height
-                            alpha = introProgress
-                        }
-                ) {
-                    ScaledUi(statusBarScale) {
-                        StatusBar(
-                            net = net,
-                            time = time,
-                            date = date,
-                            freeRamText = freeRamText,
-                            weather = weather,
-                            weatherConfigured = config.weatherCity.isNotBlank(),
-                            showVpn = config.showVpnButton,
-                            glass = config.statusBarGlass,
-                            onVpnClick = {
-                                if (config.vpnApp.isNotEmpty()) Actions.launchApp(context, config.vpnApp)
-                                else Actions.openVpnSettings(context)
-                            },
-                            onNetworkClick = { Actions.openNetworkSettings(context) },
-                            onSettingsClick = { Actions.openSystemSettings(context) },
-                            onRamClear = ::clearBackgroundApps,
-                            onLauncherSettingsClick = { showSettings = true },
-                        )
-                    }
-                }
                 DockArea(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     apps = dockApps,
                     config = config,
                     accent = accent,
@@ -755,6 +702,52 @@ fun LauncherApp(rescanTick: Int) {
                     onLaunch = { app -> if (movePkg == null) Actions.launchApp(context, app.pkg) },
                     onMenu = { app -> if (movePkg == null) menuFor = app },
                 )
+                Column(Modifier.fillMaxSize()) {
+                    // The status bar sits ABOVE the content, so Up from the top row
+                    // reaches it — and its height IS the content's top inset (the top
+                    // padding is a function of the bar's height, nothing hardcoded).
+                    // When hidden it collapses to a focusable 4dp strip; Up restores it.
+                    var statusBarFocused by remember { mutableStateOf(false) }
+                    val statusBarScale = STATUS_BAR_SCALE / uiScale
+                    val statusBarHeight by animateDpAsState(
+                        targetValue = (if (config.showStatusBar || statusBarFocused) 80.dp else 4.dp) *
+                            statusBarScale,
+                        label = "statusBarHeight",
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(statusBarHeight)
+                            .clipToBounds()
+                            .onFocusChanged { statusBarFocused = it.hasFocus }
+                            .focusGroup()
+                            .graphicsLayer {
+                                translationY = (introProgress - 1f) * size.height
+                                alpha = introProgress
+                            }
+                    ) {
+                        ScaledUi(statusBarScale) {
+                            StatusBar(
+                                net = net,
+                                time = time,
+                                date = date,
+                                freeRamText = freeRamText,
+                                weather = weather,
+                                weatherConfigured = config.weatherCity.isNotBlank(),
+                                showVpn = config.showVpnButton,
+                                glass = config.statusBarGlass,
+                                onVpnClick = {
+                                    if (config.vpnApp.isNotEmpty()) Actions.launchApp(context, config.vpnApp)
+                                    else Actions.openVpnSettings(context)
+                                },
+                                onNetworkClick = { Actions.openNetworkSettings(context) },
+                                onSettingsClick = { Actions.openSystemSettings(context) },
+                                onRamClear = ::clearBackgroundApps,
+                                onLauncherSettingsClick = { showSettings = true },
+                            )
+                        }
+                    }
+                }
             }
 
             // ----- dialogs -----
@@ -834,8 +827,18 @@ private fun DockArea(
     }
     val dockEntrance by animateFloatAsState(
         targetValue = if (introShown) 1f else 0f,
-        animationSpec = tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        animationSpec = tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         label = "dockEntrance",
+    )
+    val horizontalBias by animateFloatAsState(
+        targetValue = (config.dockHorizontalPosition.coerceIn(0, 100) / 50f) - 1f,
+        animationSpec = tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "dockHorizontalPosition",
+    )
+    val verticalBias by animateFloatAsState(
+        targetValue = (config.dockVerticalPosition.coerceIn(0, 100) / 50f) - 1f,
+        animationSpec = tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "dockVerticalPosition",
     )
 
     LaunchedEffect(apps.isNotEmpty(), introShown) {
@@ -854,8 +857,8 @@ private fun DockArea(
             alpha = dockEntrance
         },
         contentAlignment = BiasAlignment(
-            horizontalBias = (config.dockHorizontalPosition.coerceIn(0, 100) / 50f) - 1f,
-            verticalBias = (config.dockVerticalPosition.coerceIn(0, 100) / 50f) - 1f,
+            horizontalBias = horizontalBias,
+            verticalBias = verticalBias,
         ),
     ) {
         val horizontalPadding = 14.dp * dockScale
@@ -941,8 +944,7 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
 }
 
 private const val WALLPAPER_CACHE_MAX_BYTES = 256L * 1024L * 1024L
-private const val WALLPAPER_PREFETCH_BYTES = 2L * 1024L * 1024L
-private const val AERIAL_ROTATION_INTERVAL_MS = 90_000L
+private const val WALLPAPER_PREFETCH_BYTES = 4L * 1024L * 1024L
 private val wallpaperCacheLock = Any()
 
 @Volatile
@@ -966,6 +968,7 @@ private fun wallpaperUpstreamFactory(context: android.content.Context) =
 private suspend fun createWallpaperMediaSource(
     context: android.content.Context,
     uri: String,
+    maxDurationMs: Long?,
 ): androidx.media3.exoplayer.source.MediaSource {
     val upstream = wallpaperUpstreamFactory(context)
     val scheme = android.net.Uri.parse(uri).scheme?.lowercase()
@@ -978,8 +981,19 @@ private suspend fun createWallpaperMediaSource(
     } else {
         upstream
     }
-    return androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory)
-        .createMediaSource(androidx.media3.common.MediaItem.fromUri(uri))
+    val mediaItem = androidx.media3.common.MediaItem.Builder()
+        .setUri(uri)
+        .setMediaId(uri)
+        .build()
+    val mediaSource = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory)
+        .createMediaSource(mediaItem)
+    return maxDurationMs?.let { durationMs ->
+        androidx.media3.exoplayer.source.ClippingMediaSource(
+            mediaSource,
+            0L,
+            durationMs * 1_000L,
+        )
+    } ?: mediaSource
 }
 
 private suspend fun preloadWallpaperVideo(context: android.content.Context, uri: String) {
@@ -1047,8 +1061,8 @@ private val hardwareCodecNames by lazy {
 /**
  * Live video wallpaper behind the launcher, muted, aspect-filled, via ExoPlayer.
  * [loop] true replays the same clip (a user's own single video); false plays it
- * once then calls [onEnded] so aerials shuffle to the next. The player pauses in
- * the background and releases when this wallpaper leaves composition.
+ * once then calls [onEnded] so aerials shuffle to the next. The player pauses when
+ * the launcher leaves the foreground and releases when this wallpaper leaves composition.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -1056,7 +1070,6 @@ private fun VideoWallpaper(
     uri: String,
     speed: Float = 1f,
     loop: Boolean = true,
-    pausePlayback: Boolean = false,
     coverBrush: Brush,
     preloadUri: String? = null,
     maxDurationMs: Long? = null,
@@ -1065,7 +1078,8 @@ private fun VideoWallpaper(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val latestPausePlayback by rememberUpdatedState(pausePlayback)
+    val latestUri by rememberUpdatedState(uri)
+    val latestOnEnded by rememberUpdatedState(onEnded)
 
     // Keep the cover until the first frame is rendered, then fade it away quickly.
     val alpha = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -1116,7 +1130,7 @@ private fun VideoWallpaper(
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME ->
                     if (player == null) player = build()
-                    else player?.playWhenReady = !latestPausePlayback
+                    else player?.playWhenReady = true
                 androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> player?.playWhenReady = false
                 else -> {}
             }
@@ -1138,17 +1152,25 @@ private fun VideoWallpaper(
     }
 
     LaunchedEffect(player == null) { if (player == null) alpha.snapTo(0f) }
-    LaunchedEffect(player, speed, pausePlayback) {
+    LaunchedEffect(player, speed, loop) {
         player?.setPlaybackSpeed(speed)
-        player?.playWhenReady = !pausePlayback
+        player?.repeatMode = if (loop) androidx.media3.common.Player.REPEAT_MODE_ONE
+            else androidx.media3.common.Player.REPEAT_MODE_OFF
+        player?.playWhenReady = true
     }
     DisposableEffect(player) {
         val p = player ?: return@DisposableEffect onDispose { }
         val listener = object : androidx.media3.common.Player.Listener {
             override fun onRenderedFirstFrame() { firstFrameGen++ }
+            override fun onMediaItemTransition(
+                mediaItem: androidx.media3.common.MediaItem?,
+                reason: Int,
+            ) {
+                if (mediaItem?.mediaId != latestUri) latestOnEnded()
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 // Clip finished (loop off) → advance to the next aerial.
-                if (state == androidx.media3.common.Player.STATE_ENDED) onEnded()
+                if (state == androidx.media3.common.Player.STATE_ENDED) latestOnEnded()
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 android.util.Log.w("LiteTV", "wallpaper play error ${error.errorCodeName}: $uri")
@@ -1158,30 +1180,36 @@ private fun VideoWallpaper(
         p.addListener(listener)
         onDispose { p.removeListener(listener) }
     }
-    // Load each selected clip; fade through the cover so switching aerials never
-    // exposes a hard cut between the old and new SurfaceView frames.
-    LaunchedEffect(player, uri) {
+    // Keep the current clip running while the next source is prepared in the
+    // playlist; this avoids stopping the SurfaceView at each aerial transition.
+    LaunchedEffect(player, uri, preloadUri, maxDurationMs) {
         val p = player ?: return@LaunchedEffect
+        if (p.currentMediaItem?.mediaId == uri) {
+            repeat(p.currentMediaItemIndex) { p.removeMediaItem(0) }
+            while (p.mediaItemCount > 1) p.removeMediaItem(p.mediaItemCount - 1)
+            preloadUri?.takeIf { it != uri }?.let { next ->
+                p.addMediaSource(createWallpaperMediaSource(context, next, maxDurationMs))
+            }
+            return@LaunchedEffect
+        }
         sourceReadyForFrames = false
         if (firstFrameGen > 0 && alpha.value > 0f) {
             alpha.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                animationSpec = tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         } else {
             alpha.snapTo(0f)
         }
         try {
-            val mediaSource = createWallpaperMediaSource(context, uri)
-            val playbackSource = maxDurationMs?.let { durationMs ->
-                androidx.media3.exoplayer.source.ClippingMediaSource(
-                    mediaSource,
-                    0L,
-                    durationMs * 1_000L,
-                )
-            } ?: mediaSource
+            val mediaSources = buildList {
+                add(createWallpaperMediaSource(context, uri, maxDurationMs))
+                preloadUri?.takeIf { it != uri }?.let { next ->
+                    add(createWallpaperMediaSource(context, next, maxDurationMs))
+                }
+            }
             revealAfterFrame = firstFrameGen + 1
-            p.setMediaSource(playbackSource)
+            p.setMediaSources(mediaSources)
             p.prepare()
             sourceReadyForFrames = true
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -1200,7 +1228,7 @@ private fun VideoWallpaper(
         // an error and drop to the gradient. Skip unless resumed.
         val resumed = lifecycleOwner.lifecycle.currentState
             .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        if (firstFrameGen < revealAfterFrame && resumed && !latestPausePlayback) {
+        if (firstFrameGen < revealAfterFrame && resumed) {
             android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 2.5s), skipping: $uri")
             onError()
         }
@@ -1210,7 +1238,7 @@ private fun VideoWallpaper(
         if (sourceReadyForFrames && firstFrameGen >= revealAfterFrame) {
             alpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(550, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                animationSpec = tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         }
     }
