@@ -80,7 +80,14 @@ object AppRepository {
         (Runtime.getRuntime().availableProcessors() - 1).coerceAtLeast(2)
     )
 
-    suspend fun scan(context: Context): List<AppEntry> = coroutineScope {
+    fun prioritizedPackages(config: LauncherConfig): List<String> =
+        config.categories.flatMap { config.order[it.id].orEmpty() }.distinct()
+
+    suspend fun scan(
+        context: Context,
+        preferredPackages: List<String>,
+        onPreferredLoaded: suspend (List<AppEntry>) -> Unit,
+    ): List<AppEntry> = coroutineScope {
         val pm = context.packageManager
         val cacheDir = File(context.filesDir, "iconcache").apply { mkdirs() }
 
@@ -108,65 +115,76 @@ object AppRepository {
             }
         }
 
-        // 2) Heavy pass IN PARALLEL: labels + artwork, one coroutine per app.
-        //    Entries whose package is unchanged since the previous scan are
-        //    REUSED as-is — no disk read, no decode, no new bitmaps, and the
-        //    same object identity so Compose skips their cards entirely.
+        // 2) Load the Dock's explicitly ordered apps first so the launcher can
+        //    render them while the remaining apps are scanned in the background.
         val previous = memoryCache?.associateBy { it.pkg }
-        val entries = candidates.map { (pkg, ri) ->
-            async(scanDispatcher) {
-                val ai = ri.activityInfo
-                val pkgInfo = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
-                val stamp = pkgInfo?.lastUpdateTime ?: 0L
-                val firstInstall = pkgInfo?.firstInstallTime ?: 0L
-                // Size is baked into the name: a density change (or the earlier
-                // fixed-size caches) regenerates instead of loading a stale size.
-                val bannerName = "$pkg-$stamp-b$bannerW.webp"
-                val iconName = "$pkg-$stamp-i128.webp"
+        suspend fun loadEntries(
+            selected: List<Pair<String, android.content.pm.ResolveInfo>>,
+        ): List<AppEntry> = coroutineScope {
+            selected.map { (pkg, ri) ->
+                async(scanDispatcher) {
+                    val ai = ri.activityInfo
+                    val pkgInfo = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
+                    val stamp = pkgInfo?.lastUpdateTime ?: 0L
+                    val firstInstall = pkgInfo?.firstInstallTime ?: 0L
+                    // Size is baked into the name so old icon caches are regenerated.
+                    val bannerName = "$pkg-$stamp-b$bannerW.webp"
+                    val iconName = "$pkg-$stamp-i160.webp"
 
-                previous?.get(pkg)?.takeIf { it.stamp == stamp }?.let { cached ->
-                    if (cached.banner != null) validCacheNames.add(bannerName)
-                    if (cached.icon != null) validCacheNames.add(iconName)
-                    return@async cached
+                    previous?.get(pkg)?.takeIf { it.stamp == stamp }?.let { cached ->
+                        if (cached.banner != null) validCacheNames.add(bannerName)
+                        if (cached.icon != null) validCacheNames.add(iconName)
+                        return@async cached
+                    }
+
+                    // Show the banner whenever the app ships one.
+                    val bannerDrawable = runCatching { ai.loadBanner(pm) }.getOrNull()
+                    val banner = if (bannerDrawable == null) null else
+                        cachedBitmap(cacheDir, bannerName, Bitmap.Config.ARGB_8888) {
+                            runCatching {
+                                bannerDrawable.toBitmap(bannerW, bannerH, Bitmap.Config.ARGB_8888)
+                            }.getOrNull()
+                        }
+                    val icon = if (banner == null) {
+                        cachedBitmap(cacheDir, iconName, Bitmap.Config.ARGB_8888) {
+                            runCatching { ri.loadIcon(pm)?.toBitmap(160, 160) }.getOrNull()
+                        }
+                    } else null
+                    if (banner != null) validCacheNames.add(bannerName)
+                    if (icon != null) validCacheNames.add(iconName)
+                    banner?.prepareToDraw()
+                    icon?.prepareToDraw()
+
+                    AppEntry(
+                        pkg = pkg,
+                        label = runCatching { ri.loadLabel(pm)?.toString() }.getOrNull() ?: pkg,
+                        banner = banner?.asImageBitmap(),
+                        icon = icon?.asImageBitmap(),
+                        autoCategory = autoCategory(ai.applicationInfo),
+                        tile = tileColor(pkg),
+                        stamp = stamp,
+                        firstInstall = firstInstall,
+                    )
                 }
+            }.awaitAll()
+        }
 
-                // Show the banner whenever the app ships one (matches the
-                // original behaviour — a size threshold wrongly demoted good
-                // banners whose loaded bitmap is below 320px on this density).
-                val bannerDrawable = runCatching { ai.loadBanner(pm) }.getOrNull()
-                val banner = if (bannerDrawable == null) null else
-                    cachedBitmap(cacheDir, bannerName, Bitmap.Config.ARGB_8888) {
-                        // Full 8-bit, sized to the display (see bannerW above):
-                        // crisp for vector/hi-res banners, lean on low-density TVs.
-                        runCatching {
-                            bannerDrawable.toBitmap(bannerW, bannerH, Bitmap.Config.ARGB_8888)
-                        }.getOrNull()
-                    }
-                val icon = if (banner == null) {
-                    // 128px: sharp on the fallback tile even on 4K panels.
-                    cachedBitmap(cacheDir, iconName, Bitmap.Config.ARGB_8888) {
-                        runCatching { ri.loadIcon(pm)?.toBitmap(128, 128) }.getOrNull()
-                    }
-                } else null
-                if (banner != null) validCacheNames.add(bannerName)
-                if (icon != null) validCacheNames.add(iconName)
-                // Upload textures ahead of first draw so the GPU never stalls
-                // mid-frame on a fresh bitmap.
-                banner?.prepareToDraw()
-                icon?.prepareToDraw()
+        val preferred = preferredPackages.distinct().mapNotNull { pkg ->
+            candidates[pkg]?.let { pkg to it }
+        }.ifEmpty {
+            candidates.entries.take(1).map { it.key to it.value }
+        }
+        val preferredNames = preferred.mapTo(HashSet()) { it.first }
+        val preferredEntries = loadEntries(preferred)
+        if (preferredEntries.isNotEmpty()) {
+            onPreferredLoaded(preferredEntries.sortedBy { it.label.lowercase() })
+        }
 
-                AppEntry(
-                    pkg = pkg,
-                    label = runCatching { ri.loadLabel(pm)?.toString() }.getOrNull() ?: pkg,
-                    banner = banner?.asImageBitmap(),
-                    icon = icon?.asImageBitmap(),
-                    autoCategory = autoCategory(ai.applicationInfo),
-                    tile = tileColor(pkg),
-                    stamp = stamp,
-                    firstInstall = firstInstall,
-                )
-            }
-        }.awaitAll()
+        // Remaining entries load only after the priority set has been published.
+        val remaining = candidates.entries
+            .filter { it.key !in preferredNames }
+            .map { it.key to it.value }
+        val entries = preferredEntries + loadEntries(remaining)
 
         // Drop cache entries for uninstalled or updated apps (this also
         // sweeps away the old .png files after the WebP migration).

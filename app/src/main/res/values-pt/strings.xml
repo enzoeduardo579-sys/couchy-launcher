@@ -23,6 +23,8 @@
 
     <string name="cd_vpn">VPN</string>
     <string name="cd_network">Rede</string>
+    <string name="cd_internet_active">Internet conectada</string>
+    <string name="cd_internet_disconnected">Internet desconectada</string>
     <string name="cd_settings">Configurações</string>
 
     <string name="menu_open">Abrir</string>
@@ -31,6 +33,7 @@
     <string name="menu_unhide">Reexibir</string>
     <string name="menu_close">Fechar</string>
     <string name="menu_app_info">Info do app</string>
+    <string name="menu_force_stop">Forçar parada</string>
     <string name="menu_uninstall">Desinstalar</string>
 
     <string name="toast_cannot_open">Não foi possível abrir o app</string>
@@ -125,7 +128,6 @@
 
     <string name="show_statusbar">Mostrar barra de status</string>
     <string name="show_statusbar_sub">Quando oculta, pressione Cima a partir da linha superior para revelar (MENU também abre configurações)</string>
-    <string name="clock_24h">Relógio 24h</string>
     <string name="date_label">Data</string>
     <string name="statusbar_glass">Fundo de vidro</string>
     <string name="statusbar_glass_sub">Painel atrás dos ícones de status, como o dock — segue a configuração de arredondamento</string>

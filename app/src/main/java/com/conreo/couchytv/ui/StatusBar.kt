@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.conreo.couchytv.R
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -65,14 +69,11 @@ fun StatusBar(
                 onClick = onVpnClick,
             )
         }
-        StatusIcon(
-            icon = when {
-                net.ethernet -> AppIcons.Ethernet
-                net.wifi -> AppIcons.Wifi
-                else -> AppIcons.WifiOff
-            },
-            active = net.connected,
-            contentDescription = stringResource(R.string.cd_network),
+        NetworkIndicator(
+            connected = net.internet,
+            contentDescription = stringResource(
+                if (net.internet) R.string.cd_internet_active else R.string.cd_internet_disconnected
+            ),
             onClick = onNetworkClick,
         )
         StatusIcon(
@@ -84,19 +85,75 @@ fun StatusBar(
         if (date.isNotEmpty()) {
             Text(
                 text = date,
-                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Default,
+                    fontFeatureSettings = "tnum",
+                ),
                 color = Color.White.copy(alpha = 0.75f),
                 modifier = Modifier.padding(start = 10.dp),
             )
         }
-        Text(
-            // Tabular figures: digits keep a fixed width so the clock never jitters.
-            text = time,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-            color = Color.White,
-            modifier = Modifier.padding(start = 10.dp),
-        )
+        if (time.length == 5) {
+            Text(
+                text = time.substringBefore(':'),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = Color.White,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+            Text(
+                text = ":",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.Light,
+                ),
+                color = Color.White,
+            )
+            Text(
+                text = time.substringAfter(':'),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.Light,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = Color.White,
+            )
+        }
       }
+    }
+}
+
+@Composable
+private fun NetworkIndicator(
+    connected: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.White.copy(alpha = 0.22f),
+            contentColor = Color.White,
+            focusedContentColor = Color.White,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.18f),
+    ) {
+        Box(
+            Modifier.size(40.dp).semantics { this.contentDescription = contentDescription },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(if (connected) Color(0xFF66BB6A) else Color(0xFFEF5350)),
+            )
+        }
     }
 }
 

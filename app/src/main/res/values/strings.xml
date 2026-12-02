@@ -27,6 +27,8 @@
     <!-- Status bar -->
     <string name="cd_vpn">VPN</string>
     <string name="cd_network">Network</string>
+    <string name="cd_internet_active">Internet connected</string>
+    <string name="cd_internet_disconnected">Internet disconnected</string>
     <string name="cd_settings">Settings</string>
 
     <!-- Long-press menu -->
@@ -36,7 +38,7 @@
     <string name="menu_unhide">Unhide</string>
     <string name="menu_close">Close</string>
     <string name="menu_app_info">App info</string>
-    <string name="menu_force_stop" translatable="false">Force stop</string>
+    <string name="menu_force_stop">Force stop</string>
     <string name="menu_uninstall">Uninstall</string>
 
     <!-- Toasts -->
@@ -144,7 +146,6 @@
     <!-- Settings: status bar -->
     <string name="show_statusbar">Show status bar</string>
     <string name="show_statusbar_sub">When hidden, press Up from the top row to reveal it (MENU also opens settings)</string>
-    <string name="clock_24h">24-hour clock</string>
     <string name="date_label">Date</string>
     <string name="statusbar_glass">Glass background</string>
     <string name="statusbar_glass_sub">Panel behind the status icons, like the dock — follows the roundness setting</string>

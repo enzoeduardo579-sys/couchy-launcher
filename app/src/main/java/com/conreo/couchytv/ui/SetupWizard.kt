@@ -249,7 +249,7 @@ private fun CodeLine(text: String) {
         Text(
             text,
             style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             color = Color(0xFF8AB4F8),
         )
     }

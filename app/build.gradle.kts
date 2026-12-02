@@ -15,6 +15,16 @@ android {
         targetSdk = 34
         versionCode = 7
         versionName = "1.0.6"
+        resConfigs("pt")
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = false
+        }
     }
 
     // Release signing key, supplied by CI via environment variables (from GitHub

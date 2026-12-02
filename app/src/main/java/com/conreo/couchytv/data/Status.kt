@@ -13,6 +13,7 @@ data class NetStatus(
     val wifi: Boolean = false,
     val ethernet: Boolean = false,
     val vpn: Boolean = false,
+    val internet: Boolean = false,
 ) {
     val connected get() = wifi || ethernet
 }
@@ -25,6 +26,7 @@ fun networkStatusFlow(context: Context): Flow<NetStatus> = callbackFlow {
         var wifi = false
         var eth = false
         var vpn = false
+        var internet = false
         @Suppress("DEPRECATION")
         val networks = runCatching { cm.allNetworks }.getOrNull().orEmpty()
         for (network in networks) {
@@ -32,8 +34,14 @@ fun networkStatusFlow(context: Context): Flow<NetStatus> = callbackFlow {
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifi = true
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) eth = true
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) vpn = true
+            if (
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            ) {
+                internet = true
+            }
         }
-        return NetStatus(wifi, eth, vpn)
+        return NetStatus(wifi, eth, vpn, internet)
     }
 
     trySend(compute())

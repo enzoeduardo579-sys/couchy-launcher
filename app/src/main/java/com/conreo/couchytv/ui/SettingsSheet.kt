@@ -75,8 +75,6 @@ import com.conreo.couchytv.data.AppRepository
 import com.conreo.couchytv.data.CategoryCfg
 import com.conreo.couchytv.data.ConfigStore
 import com.conreo.couchytv.data.DATE_FORMATS
-import com.conreo.couchytv.data.LAYOUT_DOCK
-import com.conreo.couchytv.data.LAYOUT_GRID
 import com.conreo.couchytv.data.LauncherConfig
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.withFrameNanos
@@ -446,12 +444,10 @@ private fun AboutScreen(
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
 
-        // Support — scannable QR to Buy me a coffee (Cookie script font; brand name, not localized)
+        // Support — scannable QR to Buy me a coffee.
         Text(
             stringResource(R.string.about_coffee),
-            fontFamily = androidx.compose.ui.text.font.FontFamily(
-                androidx.compose.ui.text.font.Font(R.font.cookie)
-            ),
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
             fontSize = 30.sp,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -498,36 +494,13 @@ private fun DisplayScreen(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(bottom = 12.dp, start = 8.dp),
         )
-        SectionLabel(stringResource(R.string.section_layout))
         val f = initialFocus()
-        SelectorRow(
-            modifier = Modifier.focusRequester(f),
-            label = stringResource(R.string.view_mode),
-            value = listOf(stringResource(R.string.mode_carousel), stringResource(R.string.mode_grid), stringResource(R.string.mode_dock))[config.layout.coerceIn(0, 2)],
-            description = when (config.layout) {
-                LAYOUT_GRID -> stringResource(R.string.mode_grid_desc)
-                LAYOUT_DOCK -> stringResource(R.string.mode_dock_desc)
-                else -> stringResource(R.string.mode_carousel_desc)
-            },
-            steps = 3,
-            current = config.layout.coerceIn(0, 2),
-            onSelect = { v -> update { it.copy(layout = v) } },
-        )
-        // Section names are only drawn in carousel/grid — hide the toggle in dock.
-        if (config.layout != LAYOUT_DOCK) {
-            SectionLabel(stringResource(R.string.section_elements))
-            SettingsItem(
-                selected = false,
-                onClick = { update { it.copy(showCategoryNames = !it.showCategoryNames) } },
-                headlineContent = { Text(stringResource(R.string.section_names_label)) },
-                trailingContent = { CheckMark(checked = config.showCategoryNames) },
-            )
-        }
         SectionLabel(stringResource(R.string.section_size))
         run {
             val labels = listOf(stringResource(R.string.scale_auto), "75%", "90%", "100%", "115%", "130%")
             val idx = config.uiScale.coerceIn(0, labels.size - 1)
             SelectorRow(
+                modifier = Modifier.focusRequester(f),
                 label = stringResource(R.string.ui_scale),
                 value = labels[idx],
                 description = if (idx == 0) stringResource(R.string.ui_scale_auto_sub) else null,
@@ -954,12 +927,6 @@ private fun StatusBarScreen(
             headlineContent = { Text(stringResource(R.string.statusbar_glass)) },
             supportingContent = { Text(stringResource(R.string.statusbar_glass_sub)) },
             trailingContent = { CheckMark(checked = config.statusBarGlass) },
-        )
-        SettingsItem(
-            selected = false,
-            onClick = { scope.launch { store.update { it.copy(h24 = !it.h24) } } },
-            headlineContent = { Text(stringResource(R.string.clock_24h)) },
-            trailingContent = { CheckMark(checked = config.h24) },
         )
         run {
             val idx = config.dateFormat.coerceIn(0, DATE_FORMATS.size - 1)
