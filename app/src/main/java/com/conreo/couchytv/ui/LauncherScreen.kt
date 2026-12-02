@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -850,10 +851,12 @@ private fun DockArea(
     }
 
     BoxWithConstraints(
-        modifier.graphicsLayer {
-            translationY = (1f - dockEntrance) * size.height * 0.15f
-            alpha = dockEntrance
-        },
+        modifier
+            .offset(x = (-14).dp, y = 10.dp)
+            .graphicsLayer {
+                translationY = (1f - dockEntrance) * size.height * 0.15f
+                alpha = dockEntrance
+            },
         contentAlignment = BiasAlignment(
             horizontalBias = horizontalBias,
             verticalBias = verticalBias,
@@ -1192,7 +1195,7 @@ private fun VideoWallpaper(
         if (firstFrameGen > 0 && alpha.value > 0f) {
             alpha.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                animationSpec = tween(1400, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         } else {
             alpha.snapTo(0f)
@@ -1215,17 +1218,17 @@ private fun VideoWallpaper(
             onError()
             return@LaunchedEffect
         }
-        // Stall watchdog: if no frame has rendered in 2.5s (a dead/unreachable
+        // Stall watchdog: if no frame has rendered in 3.5s (a dead/unreachable
         // stream), skip to the next clip instead of sitting on the cover. Cancelled
         // automatically when the uri (or player) changes.
-        delay(2_500L)
+        delay(3_500L)
         // Only a real stall counts. While the app isn't RESUMED the SurfaceView may
         // have no surface, so NO clip can render — tripping here would falsely flag
         // an error and drop to the gradient. Skip unless resumed.
         val resumed = lifecycleOwner.lifecycle.currentState
             .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
         if (firstFrameGen < revealAfterFrame && resumed) {
-            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 2.5s), skipping: $uri")
+            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 3.5s), skipping: $uri")
             onError()
         }
     }
@@ -1234,7 +1237,7 @@ private fun VideoWallpaper(
         if (sourceReadyForFrames && firstFrameGen >= revealAfterFrame) {
             alpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         }
     }

@@ -1,10 +1,9 @@
 package com.conreo.couchytv.ui
 
 import android.os.SystemClock
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -70,9 +69,9 @@ fun AppCard(
     var longPressAt by remember { mutableLongStateOf(0L) }
     val focusScale by animateFloatAsState(
         targetValue = if (selected) 1.10f else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.9f,
-            stiffness = Spring.StiffnessLow,
+        animationSpec = tween(
+            durationMillis = 180,
+            easing = FastOutSlowInEasing,
         ),
         label = "focusScale",
     )
@@ -134,10 +133,7 @@ fun AppCard(
                 focusedGlow = Glow(elevationColor = Color.White.copy(alpha = 0.12f), elevation = 2.dp)
             ),
             border = ClickableSurfaceDefaults.border(
-                focusedBorder = Border(
-                    BorderStroke(1.dp, Color.White),
-                    shape = cardShape,
-                )
+                focusedBorder = Border.None,
             ),
         ) {
             Box(

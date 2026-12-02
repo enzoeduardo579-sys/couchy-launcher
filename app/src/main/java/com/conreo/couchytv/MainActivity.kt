@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        request60Hz()
 
         // A home screen never exits on Back
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -70,6 +71,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LauncherApp(rescanTick)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        request60Hz()
+    }
+
+    private fun request60Hz() {
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate = 60f
         }
     }
 
