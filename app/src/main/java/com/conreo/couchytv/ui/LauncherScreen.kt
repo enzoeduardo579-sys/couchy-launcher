@@ -692,7 +692,6 @@ fun LauncherApp(rescanTick: Int) {
                     modifier = Modifier.fillMaxSize(),
                     apps = dockApps,
                     config = config,
-                    accent = accent,
                     movePkg = movePkg,
                     moveFocus = moveFocus,
                     dockScale = dockScale,
@@ -804,7 +803,6 @@ private fun DockArea(
     modifier: Modifier,
     apps: List<AppEntry>,
     config: LauncherConfig,
-    accent: Color,
     movePkg: String?,
     moveFocus: FocusRequester,
     dockScale: Float,
@@ -901,9 +899,7 @@ private fun DockArea(
                 if (app.pkg == movePkg) itemModifier = itemModifier.focusRequester(moveFocus)
                 AppCard(
                     app = app,
-                    isMoving = app.pkg == movePkg,
                     isHidden = app.pkg in config.hidden,
-                    accent = accent,
                     cardWidth = cardWidth,
                     iconScale = dockScale,
                     showLabel = config.showAppLabels,

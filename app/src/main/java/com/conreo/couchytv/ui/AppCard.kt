@@ -53,9 +53,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppCard(
     app: AppEntry,
-    isMoving: Boolean,
     isHidden: Boolean,
-    accent: Color,
     cardWidth: Dp,
     iconScale: Float,
     showLabel: Boolean,
@@ -78,15 +76,6 @@ fun AppCard(
         ),
         label = "focusScale",
     )
-    val dominantGlow by animateFloatAsState(
-        targetValue = if (selected) 0.34f else 0f,
-        animationSpec = spring(
-            dampingRatio = 0.9f,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "dominantGlow",
-    )
-
     LaunchedEffect(selected, app.pkg) {
         if (selected) {
             delay(500L)
@@ -102,22 +91,6 @@ fun AppCard(
     }
 
     Box(Modifier.width(cardWidth)) {
-        if (dominantGlow > 0f) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-                    .graphicsLayer(scaleX = 1.16f, scaleY = 1.2f)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                app.dominantColor.copy(alpha = dominantGlow),
-                                Color.Transparent,
-                            ),
-                        )
-                    )
-            )
-        }
         Surface(
             onClick = {
                 if (SystemClock.uptimeMillis() - longPressAt > 1_000L) onLaunch()
@@ -158,11 +131,11 @@ fun AppCard(
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
             glow = ClickableSurfaceDefaults.glow(
-                focusedGlow = Glow(elevationColor = Color.Black.copy(alpha = 0.5f), elevation = 8.dp)
+                focusedGlow = Glow(elevationColor = Color.White.copy(alpha = 0.12f), elevation = 2.dp)
             ),
             border = ClickableSurfaceDefaults.border(
                 focusedBorder = Border(
-                    BorderStroke(if (isMoving) 3.dp else 2.dp, accent),
+                    BorderStroke(1.dp, Color.White),
                     shape = cardShape,
                 )
             ),
