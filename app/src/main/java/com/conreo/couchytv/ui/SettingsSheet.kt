@@ -30,8 +30,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,6 +81,9 @@ import com.conreo.couchytv.data.LAYOUT_DOCK
 import com.conreo.couchytv.data.LAYOUT_GRID
 import com.conreo.couchytv.data.LauncherConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -557,7 +562,98 @@ private fun DisplayScreen(
             current = config.spacing.coerceIn(0, 4),
             onSelect = { v -> update { it.copy(spacing = v) } },
         )
+        // Dock placement: the dock can be anchored anywhere on screen, in 1 %
+        // steps, right up to every edge (no minimum margin).
+        if (config.layout == LAYOUT_DOCK) {
+            SectionLabel(stringResource(R.string.section_dock_position))
+            PercentRow(
+                label = stringResource(R.string.dock_pos_x),
+                value = config.dockX,
+                description = stringResource(R.string.dock_pos_x_sub),
+                onChange = { v -> update { it.copy(dockX = v) } },
+            )
+            PercentRow(
+                label = stringResource(R.string.dock_pos_y),
+                value = config.dockY,
+                description = stringResource(R.string.dock_pos_y_sub),
+                onChange = { v -> update { it.copy(dockY = v) } },
+            )
+        }
     }
+}
+
+/**
+ * 0..100 % row. Each Left/Right press moves one point, and HOLDING the key keeps
+ * moving one point at a time (own repeat loop, so it behaves the same whether or
+ * not the platform delivers auto-repeat). The value is committed once on release.
+ */
+@Composable
+private fun PercentRow(
+    label: String,
+    value: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+) {
+    val scope = rememberCoroutineScope()
+    var current by remember { mutableIntStateOf(value.coerceIn(0, 100)) }
+    var repeatJob by remember { mutableStateOf<Job?>(null) }
+    fun step(delta: Int) {
+        current = (current + delta).coerceIn(0, 100)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            repeatJob?.cancel()
+            // Never lose the last step if the screen closes while holding a key.
+            onChange(current)
+        }
+    }
+    SettingsItem(
+        selected = false,
+        onClick = {
+            current = if (current >= 100) 0 else current + 1
+            onChange(current)
+        },
+        headlineContent = { Text(label) },
+        supportingContent = { if (description != null) Text(description) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("◄", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$current%")
+                Text("►", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        modifier = modifier.onPreviewKeyEvent { e ->
+            val delta = when (e.key) {
+                Key.DirectionLeft -> -1
+                Key.DirectionRight -> 1
+                else -> 0
+            }
+            if (delta == 0) return@onPreviewKeyEvent false
+            when (e.type) {
+                KeyEventType.KeyDown -> {
+                    if (repeatJob?.isActive != true) {
+                        step(delta)
+                        repeatJob = scope.launch {
+                            delay(380)
+                            while (isActive) {
+                                step(delta)
+                                delay(80)
+                            }
+                        }
+                    }
+                    true
+                }
+                KeyEventType.KeyUp -> {
+                    repeatJob?.cancel()
+                    repeatJob = null
+                    onChange(current)
+                    true
+                }
+                else -> false
+            }
+        },
+    )
 }
 
 /**
@@ -947,13 +1043,6 @@ private fun StatusBarScreen(
             headlineContent = { Text(stringResource(R.string.show_statusbar)) },
             supportingContent = { Text(stringResource(R.string.show_statusbar_sub)) },
             trailingContent = { CheckMark(checked = config.showStatusBar) },
-        )
-        SettingsItem(
-            selected = false,
-            onClick = { scope.launch { store.update { it.copy(statusBarGlass = !it.statusBarGlass) } } },
-            headlineContent = { Text(stringResource(R.string.statusbar_glass)) },
-            supportingContent = { Text(stringResource(R.string.statusbar_glass_sub)) },
-            trailingContent = { CheckMark(checked = config.statusBarGlass) },
         )
         SettingsItem(
             selected = false,

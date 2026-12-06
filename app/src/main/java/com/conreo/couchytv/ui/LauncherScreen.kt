@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -89,10 +92,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Icon size steps (card width) — 5 levels for fine control. */
 val ICON_SIZES = listOf(120.dp, 150.dp, 190.dp, 230.dp, 270.dp)
@@ -201,7 +202,7 @@ private fun android.content.Context.findActivity(): android.app.Activity? {
     androidx.compose.ui.ExperimentalComposeUiApi::class,
 )
 @Composable
-fun LauncherApp(rescanTick: Int) {
+fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
     val context = LocalContext.current
     val store = remember { ConfigStore(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -216,10 +217,10 @@ fun LauncherApp(rescanTick: Int) {
     // Warm relaunches start from the in-memory cache (instant); a fresh scan
     // still runs to pick up changes. Not rendered until past the gates below.
     val appsOrNull by produceState(initialValue = AppRepository.memoryCache, rescanTick) {
-        value = withContext(Dispatchers.Default) { AppRepository.scan(context.applicationContext) }
+        value = withContext(Dispatchers.IO) { AppRepository.scan(context.applicationContext) }
     }
     val config = configOrNull ?: run {
-        LoadingScreen()
+        LoadingScreen(showCouch = showBootLogo)
         return
     }
 
@@ -275,49 +276,13 @@ fun LauncherApp(rescanTick: Int) {
     // Hold the sober loading screen until the launcher can render COMPLETE —
     // every app scanned and every icon decoded.
     val apps = appsOrNull ?: run {
-        LoadingScreen()
+        LoadingScreen(showCouch = showBootLogo)
         return
     }
     // flowOn(IO): the callbackFlow's initial compute() does ConnectivityManager
     // binder calls — keep them off the main thread on the first real frame.
     val net by remember { networkStatusFlow(context).flowOn(Dispatchers.IO) }
         .collectAsStateWithLifecycle(initialValue = NetStatus())
-
-    // Bump on every ON_RESUME so the clock/date refresh immediately after
-    // sleep — they normally only tick on minute boundaries via produceState.
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    var resumeTick by remember { mutableIntStateOf(0) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    // Format with the app's current locale (reflects the language override, and
-    // recomposes on change) — not Locale.getDefault(), which the framework can
-    // reset, leaving the date stuck in the previous language.
-    val locale = androidx.core.os.ConfigurationCompat
-        .getLocales(androidx.compose.ui.platform.LocalConfiguration.current)
-        .get(0) ?: Locale.getDefault()
-    val time by produceState(initialValue = "", config.h24, locale, resumeTick) {
-        val fmt = SimpleDateFormat(if (config.h24) "HH:mm" else "h:mm a", locale)
-        while (true) {
-            value = fmt.format(Date())
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
-        }
-    }
-    val date by produceState(initialValue = "", config.dateFormat, locale, resumeTick) {
-        val pattern = com.conreo.couchytv.data.DATE_FORMATS
-            .getOrElse(config.dateFormat) { "" }
-        if (pattern.isEmpty()) { value = ""; return@produceState }
-        val fmt = SimpleDateFormat(pattern, locale)
-        while (true) {
-            value = fmt.format(Date())
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
-        }
-    }
 
     // New installs are auto-added to the FIRST section.
     LaunchedEffect(apps) {
@@ -532,32 +497,16 @@ fun LauncherApp(rescanTick: Int) {
     }
 
     // ----- Built-in aerial videos: the manifests ship with the launcher, so
-    // there's no external dependency — pick one, rotate every 10 minutes. -----
-    val aerialWallpaper by produceState<String?>(
-        initialValue = null,
-        config.useBuiltinAerials, config.builtinSource, wallpaperVersion,
+    // there's no external dependency — VideoWallpaper rotates through the
+    // collection (next clip preloaded, then a long crossfade). -----
+    val aerialPlaylist by produceState<List<String>>(
+        initialValue = emptyList(),
+        config.useBuiltinAerials, config.builtinSource,
     ) {
-        if (!config.useBuiltinAerials) {
-            value = null
-            return@produceState
-        }
-        // NOTE: value is intentionally NOT reset here — when the collection
-        // changes, the previous video keeps playing until the new one is
-        // picked, instead of flashing back to the preset background.
-        val aerials = withContext(Dispatchers.IO) {
+        value = if (!config.useBuiltinAerials) emptyList()
+        else withContext(Dispatchers.IO) {
             com.conreo.couchytv.data.BuiltinAerials.load(context, config.builtinSource)
         }
-        if (aerials.isEmpty()) return@produceState
-        // Pick one, different from the current so the uri always changes (which
-        // drives the fade out→in). The next is chosen when this clip ENDS
-        // (onEnded bumps wallpaperVersion, re-running this) — a continuous
-        // shuffle. A 10-min safety timer also advances very long clips.
-        val current = value
-        var next = aerials.random()
-        if (aerials.size > 1) while (next == current) next = aerials.random()
-        value = next
-        delay(10 * 60_000L)
-        wallpaperVersion++
     }
 
     // Aerials stream from a CDN. Right after the TV powers on, the network/DNS
@@ -612,21 +561,26 @@ fun LauncherApp(rescanTick: Int) {
             // Wallpaper + readability scrim.
             // Priority: built-in aerials > local video > photo > preset.
             val videoSpeed = VIDEO_SPEEDS[config.videoSpeed.coerceIn(0, VIDEO_SPEEDS.size - 1)]
-            val aerial = aerialWallpaper
-            if (aerial != null && net.connected && !aerialError) {
+            if (aerialPlaylist.isNotEmpty() && net.connected && !aerialError) {
                 VideoWallpaper(
-                    uri = aerial,
+                    uris = aerialPlaylist,
                     speed = videoSpeed,
-                    loop = false, // play once, then shuffle to the next aerial
+                    loop = false, // play once, then crossfade to the next aerial
                     coverBrush = presetBrush,
+                    restartKey = wallpaperVersion,
                     // Stream failed — a dead clip, or (at power-on) the network
                     // isn't ready yet. Fall back to the gradient and retry via
                     // aerialError, instead of sitting on the gradient cover.
-                    onEnded = { wallpaperVersion++ },
                     onError = { aerialError = true },
                 )
             } else if (config.useVideoWallpaper && config.videoUri.isNotEmpty()) {
-                VideoWallpaper(uri = config.videoUri, speed = videoSpeed, loop = true, coverBrush = presetBrush)
+                VideoWallpaper(
+                    uris = listOf(config.videoUri),
+                    speed = videoSpeed,
+                    loop = true,
+                    coverBrush = presetBrush,
+                    restartKey = wallpaperVersion,
+                )
             } else if (wallpaperSharp != null) {
                 Image(
                     bitmap = wallpaperSharp,
@@ -705,16 +659,11 @@ fun LauncherApp(rescanTick: Int) {
                 ) {
                     StatusBar(
                         net = net,
-                        time = time,
-                        date = date,
-                        showVpn = config.showVpnButton,
-                        glass = config.statusBarGlass,
-                        onVpnClick = {
-                            if (config.vpnApp.isNotEmpty()) Actions.launchApp(context, config.vpnApp)
-                            else Actions.openVpnSettings(context)
-                        },
+                        h24 = config.h24,
+                        dateFormat = config.dateFormat,
                         onNetworkClick = { Actions.openNetworkSettings(context) },
-                        onSettingsClick = { showSettings = true },
+                        onAdjust = { showSettings = true },
+                        onSystemSettings = { Actions.openSystemSettings(context) },
                     )
                 }
                 when (config.layout) {
@@ -908,7 +857,7 @@ fun LauncherApp(rescanTick: Int) {
         enter = androidx.compose.animation.EnterTransition.None,
         exit = androidx.compose.animation.fadeOut(tween(500)),
         modifier = Modifier.fillMaxSize(),
-    ) { LoadingScreen() }
+    ) { LoadingScreen(showCouch = showBootLogo) }
     }
 }
 
@@ -1047,7 +996,7 @@ private fun GridSection(
     }
 }
 
-/* ----- dock: floating glass panel with one row; Down = full grid over blurred bg ----- */
+/* ----- dock: ONE horizontal line of icons, anchored anywhere on screen ----- */
 
 @Composable
 private fun DockArea(
@@ -1077,7 +1026,7 @@ private fun DockArea(
         if (!intro) return@LaunchedEffect // wait for the launch entrance
         // Claim focus over the first few frames (not after a delay): otherwise the
         // focus, briefly orphaned when the old row's node leaves, snaps to the first
-        // focusable — the status-bar VPN icon — and flashes selected before we grab it.
+        // focusable — the status-bar Wi-Fi icon — and flashes selected before we grab it.
         val target = if (expanded) gridFocus else dockFocus
         repeat(4) {
             withFrameNanos {}
@@ -1085,14 +1034,12 @@ private fun DockArea(
         }
     }
 
-    // Size + spacing define how many icons the dock holds; the SAME count
-    // becomes the grid's columns when unfolded, and both states are centered
-    // with the same column math — so icons never shift horizontally.
     BoxWithConstraints(modifier) {
-        val panelInnerPadding = 18.dp
-        val available = maxWidth - 80.dp - panelInnerPadding * 2
-        val (cols, gapUsed) = fitRow(available, cardWidth, gap)
         val cardHeight = cardWidth * 9f / 16f
+        // Row height: the icon plus the focus underline and a little air.
+        val dockHeight = cardHeight + 16.dp
+        // Columns of the expanded grid — also how far Down/Up jumps in move mode.
+        val (cols, _) = fitRow(maxWidth, cardWidth, gap)
         val rows = apps.chunked(cols)
         // The grid opens focused on row 0, same column as the dock icon we came
         // from (row 0 is those same icons) — focus stays put, it doesn't jump down.
@@ -1100,13 +1047,12 @@ private fun DockArea(
         val targetCol = expandFromCol.coerceIn(0, (rows.getOrNull(targetRow)?.size ?: 1) - 1)
         // Fixed block width shared by every row: complete rows are centered,
         // and a partial LAST row stays left-aligned with the columns above.
-        val blockWidth = cardWidth * cols + gapUsed * (cols - 1)
-        val peekH = cardHeight * 0.22f
+        val blockWidth = cardWidth * cols + gap * (cols - 1)
         // Distance between the grid's row-0 spot (top, 24dp pad) and the dock's
         // row-0 spot (bottom): the grid slides straight out of / back into the
         // dock icons, so the same icons read as one set rising and sinking.
         val dockRisePx = with(androidx.compose.ui.platform.LocalDensity.current) {
-            (maxHeight - peekH - cardHeight - 52.dp).toPx()
+            (maxHeight - dockHeight - cardHeight - 40.dp).toPx()
         }.toInt().coerceAtLeast(0)
         // Row spacing morphs from a wide "dock" gap down to the tight grid gap as
         // it opens (rows start far apart, like the dock, then draw together), and
@@ -1117,46 +1063,40 @@ private fun DockArea(
             label = "rowGap",
         )
 
-        Column(Modifier.fillMaxSize()) {
-            Spacer(Modifier.weight(1f))
-            // Glass panel + row-0 icons, DISSOCIATED so they animate apart: the
-            // frosted panel slides DOWN and fades out; the icons fade and drift
-            // UP (toward the grid), while the grid rises them into position.
-            Box(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                contentAlignment = Alignment.Center,
+        // Dock anchor: 0 % = flush with the left/top edge, 100 % = flush with the
+        // right/bottom edge. No minimum margin anywhere, so every 1 % step moves.
+        val anchorX = config.dockX.coerceIn(0, 100) / 100f
+        val anchorY = config.dockY.coerceIn(0, 100) / 100f
+        val contentWidth = if (apps.isEmpty()) 0.dp
+        else cardWidth * apps.size + gap * (apps.size - 1)
+        val rowWidth = minOf(contentWidth, maxWidth)
+        val offsetX = (maxWidth - rowWidth) * anchorX
+        val offsetY = (maxHeight - dockHeight) * anchorY
+
+        Box(Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = intro && !expanded,
+                enter = fadeIn(tween(200, delayMillis = 220)),
+                exit = fadeOut(tween(90)),
+                modifier = Modifier.offset(x = offsetX, y = offsetY),
             ) {
-                DockGlassPanel(
-                    visible = intro && !expanded,
-                    rowApps = rows.firstOrNull().orEmpty(),
+                DockRow(
+                    apps = apps,
                     config = config,
                     accent = accent,
                     movePkg = movePkg,
                     moveFocus = moveFocus,
                     dockFocus = dockFocus,
                     cardWidth = cardWidth,
-                    gapUsed = gapUsed,
-                    innerPadding = panelInnerPadding,
-                    onExpandFrom = { i -> expandFromCol = i; onExpandChange(true) },
+                    gap = gap,
+                    rowWidth = rowWidth,
+                    onExpandFrom = { i ->
+                        expandFromCol = i % cols
+                        onExpandChange(true)
+                    },
                     onLaunch = onLaunch,
                     onMenu = onMenu,
                 )
-            }
-            // Teaser: the tops of the 2nd row's cards peeking at the bottom edge.
-            // Fades in in SYNC with the dock icons (same delay), so the peek never
-            // appears before row 0 on collapse.
-            AnimatedVisibility(
-                visible = intro && !expanded && rows.size > 1,
-                enter = fadeIn(tween(200, delayMillis = 220)),
-                exit = fadeOut(tween(200)),
-            ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(gapUsed)) {
-                        rows.getOrNull(1).orEmpty().forEach { app ->
-                            PeekStrip(app, cardWidth, cardHeight, peekH)
-                        }
-                    }
-                }
             }
         }
 
@@ -1174,8 +1114,8 @@ private fun DockArea(
                 slideOutVertically(tween(340, easing = FastOutSlowInEasing)) { dockRisePx },
             modifier = Modifier.fillMaxSize(),
         ) {
-            // Panel is gone; ALL icons over the blurred wallpaper, same column
-            // count and same centering as the dock. Up from row 0 returns.
+            // No panel; ALL icons over the wallpaper, same column count and same
+            // centering as the dock. Up from row 0 returns.
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 24.dp),
@@ -1184,7 +1124,7 @@ private fun DockArea(
                 items(rows.size, key = { rows.getOrNull(it)?.firstOrNull()?.pkg ?: "row$it" }) { r ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.width(blockWidth)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(gapUsed)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 rows[r].forEachIndexed { c, app ->
                                     val moving = app.pkg == movePkg
                                     AppCard(
@@ -1215,110 +1155,88 @@ private fun DockArea(
 }
 
 /**
- * The dock's frosted-glass panel with its row-0 icons — DISSOCIATED so they
- * animate independently on expand: the frosted background slides DOWN and fades
- * out fast, while the icons fade and drift UP as the grid rises them into place.
- * Kept in its own (non-Column) composable so AnimatedVisibility resolves to the
- * plain overload, and so LocalCornerRadius updates the corners live.
+ * The dock itself: ONE LazyRow, never wrapping to a second line. Scrolling is
+ * horizontal only, and each edge dissolves softly — but ONLY while icons are
+ * actually cut on that edge — so the icon sliding out fades into the wallpaper
+ * instead of being sliced by a hard clip.
  */
 @Composable
-private fun DockGlassPanel(
-    visible: Boolean,
-    rowApps: List<AppEntry>,
+private fun DockRow(
+    apps: List<AppEntry>,
     config: LauncherConfig,
     accent: Color,
     movePkg: String?,
     moveFocus: FocusRequester,
     dockFocus: FocusRequester,
     cardWidth: Dp,
-    gapUsed: Dp,
-    innerPadding: Dp,
+    gap: Dp,
+    rowWidth: Dp,
     onExpandFrom: (Int) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
-    Box(contentAlignment = Alignment.Center) {
-        // Frosted background — its exit is the exact mirror of its enter: rises
-        // up + fades in on close, sinks down + fades out on open (same 300ms fade
-        // / 500ms S-curve slide, just reversed).
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(300)) +
-                slideInVertically(tween(340, easing = FastOutSlowInEasing)) { it },
-            exit = fadeOut(tween(300)) +
-                slideOutVertically(tween(340, easing = FastOutSlowInEasing)) { it },
-            modifier = Modifier.matchParentSize(),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(SmoothCornerShape(LocalCornerRadius.current + 14.dp))
-                    .background(Color(0xB3121418))
-                    .background(Color.White.copy(alpha = 0.06f))
-            )
-        }
-        // Icons — on OPEN they vanish almost instantly (the rising grid takes
-        // over); on CLOSE they wait for the grid to sink back before fading in.
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(200, delayMillis = 220)),
-            exit = fadeOut(tween(90)),
-        ) {
-            Row(
-                Modifier.padding(innerPadding),
-                horizontalArrangement = Arrangement.spacedBy(gapUsed),
-            ) {
-                rowApps.forEachIndexed { i, app ->
-                    val moving = app.pkg == movePkg
-                    AppCard(
-                        app = app,
-                        isMoving = moving,
-                        isHidden = app.pkg in config.hidden,
-                        accent = accent,
-                        cardWidth = cardWidth,
-                        showLabel = config.showAppLabels,
-                        modifier = (when {
-                            moving -> Modifier.focusRequester(moveFocus)
-                            i == 0 -> Modifier.focusRequester(dockFocus)
-                            else -> Modifier
-                        }).onPreviewKeyEvent { e ->
-                            if (movePkg == null &&
-                                e.type == KeyEventType.KeyDown &&
-                                e.key == Key.DirectionDown
-                            ) { onExpandFrom(i); true } else false
-                        },
-                        onLaunch = { onLaunch(app) },
-                        onLongPress = { onMenu(app) },
+    val state = rememberLazyListState()
+    val canScrollBackward by remember { androidx.compose.runtime.derivedStateOf { state.canScrollBackward } }
+    val canScrollForward by remember { androidx.compose.runtime.derivedStateOf { state.canScrollForward } }
+    // Brushes are built once (a fresh Brush = a fresh shader every frame).
+    val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.toPx() }
+    val leftFade = remember(fadePx) {
+        Brush.horizontalGradient(0f to Color.Transparent, fadePx to Color.Black)
+    }
+    val rightFade = remember(fadePx) {
+        Brush.horizontalGradient(0f to Color.Black, fadePx to Color.Transparent)
+    }
+
+    LazyRow(
+        state = state,
+        modifier = Modifier
+            .width(rowWidth)
+            // Offscreen layer: required for BlendMode.DstIn to erase alpha of
+            // what has already been drawn (no opaque overlay involved).
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (canScrollBackward) {
+                    drawRect(
+                        brush = leftFade,
+                        size = androidx.compose.ui.geometry.Size(fadePx, size.height),
+                        blendMode = BlendMode.DstIn,
                     )
                 }
-            }
-        }
-    }
-}
-
-/**
- * One second-row peek strip: the top slice of a card. It's its OWN composable
- * (not inline) so reading LocalCornerRadius here gives it an independent
- * recomposition scope — roundness changes update it live, exactly like AppCard.
- */
-@Composable
-private fun PeekStrip(app: AppEntry, cardWidth: Dp, cardHeight: Dp, peekH: Dp) {
-    val corner = LocalCornerRadius.current
-    Box(
-        Modifier
-            .width(cardWidth)
-            .height(peekH)
-            .clip(RoundedCornerShape(topStart = corner, topEnd = corner))
-            .background(app.tile),
+                if (canScrollForward) {
+                    drawRect(
+                        brush = rightFade,
+                        topLeft = androidx.compose.ui.geometry.Offset(size.width - fadePx, 0f),
+                        size = androidx.compose.ui.geometry.Size(fadePx, size.height),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            },
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
-        if (app.banner != null) {
-            Image(
-                bitmap = app.banner,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                // full card height, parent clips to peekH → only the top slice shows.
-                modifier = Modifier.width(cardWidth).height(cardHeight),
+        items(apps.size, key = { apps[it].pkg }) { i ->
+            val app = apps[i]
+            val moving = app.pkg == movePkg
+            AppCard(
+                app = app,
+                isMoving = moving,
+                isHidden = app.pkg in config.hidden,
+                accent = accent,
+                cardWidth = cardWidth,
+                showLabel = config.showAppLabels,
+                dockStyle = true,
+                modifier = (when {
+                    moving -> Modifier.focusRequester(moveFocus)
+                    i == 0 -> Modifier.focusRequester(dockFocus)
+                    else -> Modifier
+                }).onPreviewKeyEvent { e ->
+                    if (movePkg == null &&
+                        e.type == KeyEventType.KeyDown &&
+                        e.key == Key.DirectionDown
+                    ) { onExpandFrom(i); true } else false
+                },
+                onLaunch = { onLaunch(app) },
+                onLongPress = { onMenu(app) },
             )
         }
     }
@@ -1348,202 +1266,346 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
         .build()
 }
 
+/** Wallpaper rotation: a new clip starts at least every 4 minutes. */
+private const val WALLPAPER_ROTATE_MS = 240_000L
+/** Crossfade length between the outgoing and the incoming clip. */
+private const val WALLPAPER_CROSSFADE_MS = 2_000
+/** How long to wait for a clip's first frame before calling the stream dead. */
+private const val WALLPAPER_READY_TIMEOUT_MS = 10_000L
+
+/**
+ * One video layer: its player, the clip it plays, and whether its first frame
+ * has been drawn. During a crossfade two of these are alive — the outgoing clip
+ * keeps playing at alpha 1 while the incoming one fades in on top of it.
+ */
+private class VideoLayer {
+    var player by mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null)
+    var uri by mutableStateOf<String?>(null)
+    var firstFrame by mutableStateOf(false)
+}
+
+/**
+ * Wallpaper player, deliberately lean: 12 MB of buffer, no audio track, no
+ * playback optimisations meant for interactive video. A wallpaper never seeks
+ * and is never scrubbed, so the default ~50 s buffer is pure wasted RAM on a
+ * 2 GB TV.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private fun buildWallpaperPlayer(
+    context: android.content.Context,
+    loop: Boolean,
+    speed: Float,
+): androidx.media3.exoplayer.ExoPlayer {
+    val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(context)
+        .setEnableDecoderFallback(true) // fall back to SW decoder on odd clips
+    // Stream through a trust-all OkHttp client: Apple's sylvan.apple.com serves a
+    // cert chain many TV trust stores can't validate ("Trust anchor not found"),
+    // which fails the TLS handshake → the aerial never loads (black). Scoped to
+    // the wallpaper player only; it fetches nothing but decorative public video.
+    val http = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(trustAllHttpClient)
+    val dataSource = androidx.media3.datasource.DefaultDataSource.Factory(context, http)
+    val sourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSource)
+    val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        .setBufferDurationsMs(2_500, 5_000, 1_000, 1_500)
+        .setTargetBufferBytes(12 * 1024 * 1024)
+        .setPrioritizeTimeOverSizeThresholds(true)
+        .build()
+    return androidx.media3.exoplayer.ExoPlayer.Builder(context)
+        .setRenderersFactory(renderers)
+        .setMediaSourceFactory(sourceFactory)
+        .setLoadControl(loadControl)
+        .build()
+        .apply {
+            repeatMode = if (loop) androidx.media3.common.Player.REPEAT_MODE_ONE
+            else androidx.media3.common.Player.REPEAT_MODE_OFF
+            volume = 0f
+            // Nothing to hear: never instantiate the audio renderer's decoder.
+            trackSelectionParameters = trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, true)
+                .build()
+            videoScalingMode =
+                androidx.media3.common.C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+            playWhenReady = true
+            setPlaybackSpeed(speed)
+        }
+}
+
+/**
+ * Hands every hardware resource back to the foreground app. Called the moment
+ * the launcher is stopped, and again after a crossfade retires a clip: on a
+ * MediaTek TV the hardware decoder is a single scarce resource, and holding it
+ * while YouTube plays is what made the other app stutter.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+private fun releaseWallpaperPlayer(player: androidx.media3.exoplayer.ExoPlayer?) {
+    player ?: return
+    runCatching { player.stop() }
+    runCatching { player.clearMediaItems() }
+    runCatching { player.release() }
+}
+
 /**
  * Live video wallpaper behind the launcher, muted, aspect-filled, via ExoPlayer.
- * [loop] true replays the same clip (a user's own single video); false plays it
- * once then calls [onEnded] so aerials shuffle to the next. Releases the decoder
- * while the launcher is hidden and rebuilds it on return.
+ *
+ * Two layers: the current clip stays at full opacity while the NEXT one is
+ * preloaded underneath (invisible) until its first frame is ready, then a long
+ * crossfade brings it in. Only when it is fully opaque is the outgoing player
+ * paused and released, so the static gradient behind can never flash through
+ * during a rotation. [loop] true repeats one clip (the user's own video);
+ * false advances through the aerial collection.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun VideoWallpaper(
-    uri: String,
+    uris: List<String>,
     speed: Float = 1f,
     loop: Boolean = true,
     coverBrush: Brush,
-    onEnded: () -> Unit = {},
+    restartKey: Int = 0,
     onError: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
-    // Slow fondu: a clip is hidden until its FIRST FRAME is actually rendered
-    // (i.e. buffered enough to show), then fades up. On a source change the old
-    // clip fades out first, so rotations are a symmetric fade out → in instead
-    // of a hard cut or a half-buffered pop.
-    val alpha = remember { androidx.compose.animation.core.Animatable(0f) }
-    var firstFrameGen by remember { mutableIntStateOf(0) }
+    // TextureView can alpha-blend, a SurfaceView cannot — the crossfade needs two
+    // layers that dissolve into each other. A single looping clip (the user's own
+    // video) never crossfades, so it keeps the cheaper, jank-proof SurfaceView.
+    val crossfade = uris.size > 1
+    val layers = remember { listOf(VideoLayer(), VideoLayer()) }
+    var visible by remember { mutableIntStateOf(0) }
+    val incomingAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
+    val coverAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+    var rotation by remember { mutableIntStateOf(0) }
 
-    // The ExoPlayer — and its hardware video decoder, surface and buffers — is
-    // built when the launcher is visible (ON_START) and RELEASED the moment it's
-    // hidden (ON_STOP). Holding a scarce hardware codec for a wallpaper nobody's
-    // watching while another app is foreground is the launcher's biggest
-    // background cost and a needless kill risk; the grid stays warm from cache and
-    // the clip re-prepares in a few hundred ms on return. A released decoder also
-    // can't churn into a false stall while the SurfaceView has no surface.
-    var player by remember { mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null) }
+    // Track STARTED without the ktx extension: releases the decoder on ON_STOP
+    // and rebuilds it on ON_START/ON_RESUME (i.e. when coming back from an app).
+    var started by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
     DisposableEffect(lifecycleOwner) {
-        fun build(): androidx.media3.exoplayer.ExoPlayer {
-            val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(context)
-                .setEnableDecoderFallback(true) // fall back to SW decoder on odd clips
-            // Stream through a trust-all OkHttp client: Apple's sylvan.apple.com
-            // serves a cert chain many TV trust stores can't validate ("Trust
-            // anchor not found"), which fails the TLS handshake → the aerial never
-            // loads (black). Scoped to the wallpaper player only; it fetches
-            // nothing but decorative public video, so there's no data to protect.
-            val http = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(trustAllHttpClient)
-            val dataSource = androidx.media3.datasource.DefaultDataSource.Factory(context, http)
-            val sourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSource)
-            return androidx.media3.exoplayer.ExoPlayer.Builder(context)
-                .setRenderersFactory(renderers)
-                .setMediaSourceFactory(sourceFactory)
-                // A muted, non-interactive wallpaper never seeks, so the default
-                // 50s buffer just pins ~25-30MB of RAM. Trim it — but keep >=15s
-                // max so a slow TV network doesn't rebuffer visibly on the loop.
-                .setLoadControl(
-                    androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                        .setBufferDurationsMs(10_000, 15_000, 2_500, 5_000)
-                        .setPrioritizeTimeOverSizeThresholds(true)
-                        .build()
-                )
-                .build().apply {
-                    repeatMode = if (loop) androidx.media3.common.Player.REPEAT_MODE_ONE
-                        else androidx.media3.common.Player.REPEAT_MODE_OFF
-                    volume = 0f
-                    videoScalingMode =
-                        androidx.media3.common.C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-                    playWhenReady = true
-                    setPlaybackSpeed(speed)
-                }
-        }
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_START ->
-                    if (player == null) player = build()
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
-                    player?.let { runCatching { it.release() } }
-                    player = null
-                }
-                else -> {}
-            }
-        }
-        // Already visible when we enter composition (first launch, config change) →
-        // build now instead of waiting for the next ON_START.
-        if (player == null &&
-            lifecycleOwner.lifecycle.currentState
-                .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-        ) {
-            player = build()
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
+            started = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            player?.let { runCatching { it.release() } }
-            player = null
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // A settings change / retry restarts from scratch: drop every player so the
+    // load effect below rebuilds the first clip.
+    LaunchedEffect(restartKey) {
+        if (restartKey == 0) return@LaunchedEffect
+        layers.forEach { layer ->
+            releaseWallpaperPlayer(layer.player)
+            layer.player = null
+            layer.uri = null
+            layer.firstFrame = false
+        }
+        rotation = 0
+        incomingAlpha.snapTo(0f)
+        coverAlpha.snapTo(1f)
+    }
+
+    // Build (or rebuild) the visible layer's player while we are visible.
+    LaunchedEffect(started, restartKey, uris, visible) {
+        if (!started || uris.isEmpty()) return@LaunchedEffect
+        val layer = layers[visible]
+        val uri = layer.uri?.takeIf { it in uris } ?: uris[0]
+        if (layer.player == null) {
+            layer.uri = uri
+            layer.firstFrame = false
+            val player = buildWallpaperPlayer(context, loop, speed)
+            player.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onRenderedFirstFrame() { layer.firstFrame = true }
+                override fun onPlaybackStateChanged(state: Int) {
+                    // Clip finished (loop off) → crossfade to the next aerial.
+                    if (state == androidx.media3.common.Player.STATE_ENDED &&
+                        !loop && layers[visible] === layer
+                    ) rotation++
+                }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    android.util.Log.w("LiteTV", "wallpaper play error ${error.errorCodeName}: $uri")
+                    if (layers[visible] === layer) onError()
+                }
+            })
+            layer.player = player
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri))
+            player.prepare()
+            player.play()
+        } else {
+            layer.player?.play()
         }
     }
 
-    // On release the cover is snapped back opaque so the NEXT visible state shows
-    // the gradient (not a black hole) until the rebuilt player renders its frame.
-    LaunchedEffect(player == null) { if (player == null) alpha.snapTo(0f) }
-    LaunchedEffect(player, speed) { player?.setPlaybackSpeed(speed) }
+    // ON_STOP: hand 100% of the decoders back to whichever app is opening now.
+    LaunchedEffect(started) {
+        if (started) return@LaunchedEffect
+        layers.forEach { layer ->
+            releaseWallpaperPlayer(layer.player)
+            layer.player = null
+            layer.firstFrame = false
+        }
+        incomingAlpha.snapTo(0f)
+        coverAlpha.snapTo(1f)
+    }
 
-    DisposableEffect(player) {
-        val p = player ?: return@DisposableEffect onDispose { }
-        val listener = object : androidx.media3.common.Player.Listener {
-            override fun onRenderedFirstFrame() { firstFrameGen++ }
-            override fun onPlaybackStateChanged(state: Int) {
-                // Clip finished (loop off) → advance to the next aerial.
-                if (state == androidx.media3.common.Player.STATE_ENDED) onEnded()
-            }
+    // Rotation: preload the next clip, then crossfade. Nothing is released until
+    // the incoming clip is fully opaque, so the gradient never leaks through.
+    LaunchedEffect(rotation, started) {
+        if (rotation == 0 || !started || uris.isEmpty()) return@LaunchedEffect
+        val target = uris[rotation % uris.size]
+        val current = layers[visible]
+        if (target == current.uri) return@LaunchedEffect
+        if (current.player == null) {
+            // Nothing on screen yet (returned from an app mid-rotation): just
+            // load it straight into the visible layer.
+            current.uri = target
+            current.firstFrame = false
+            return@LaunchedEffect
+        }
+        val next = layers[1 - visible]
+        releaseWallpaperPlayer(next.player)
+        next.player = null
+        next.uri = target
+        next.firstFrame = false
+        val player = buildWallpaperPlayer(context, loop = false, speed = speed)
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onRenderedFirstFrame() { next.firstFrame = true }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                android.util.Log.w("LiteTV", "wallpaper play error ${error.errorCodeName}: $uri")
-                onError()
+                android.util.Log.w("LiteTV", "wallpaper next error ${error.errorCodeName}: $target")
             }
+        })
+        next.player = player
+        player.setMediaItem(androidx.media3.common.MediaItem.fromUri(target))
+        player.prepare()
+        player.play()
+        incomingAlpha.snapTo(0f)
+        // Preload: wait for a real frame before the fade starts.
+        val ready = withTimeoutOrNull(WALLPAPER_READY_TIMEOUT_MS) {
+            while (!next.firstFrame) delay(50)
+            true
+        } ?: false
+        if (!ready) {
+            releaseWallpaperPlayer(player)
+            next.player = null
+            next.uri = null
+            android.util.Log.w("LiteTV", "wallpaper next never rendered: $target")
+            onError()
+            return@LaunchedEffect
         }
-        p.addListener(listener)
-        onDispose { p.removeListener(listener) }
+        incomingAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(WALLPAPER_CROSSFADE_MS, easing = FastOutSlowInEasing),
+        )
+        // Fully opaque → only NOW retire the outgoing decoder.
+        visible = 1 - visible
+        incomingAlpha.snapTo(0f)
+        releaseWallpaperPlayer(current.player)
+        current.player = null
+        current.uri = null
+        current.firstFrame = false
     }
-    // Load (or reload, after a rebuild on return) the current clip. Keyed on the
-    // player too, so coming back from the background re-prepares on the fresh one.
-    LaunchedEffect(player, uri) {
-        val p = player ?: return@LaunchedEffect
-        // Fade the current clip out before swapping (skipped on the first load, or
-        // right after a rebuild, when the cover is already up).
-        if (alpha.value > 0f) alpha.animateTo(0f, tween(450))
-        val genBefore = firstFrameGen
-        runCatching {
-            p.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri))
-            p.prepare()
+
+    // Automatic rotation: at most every 4 minutes, even for very long clips.
+    LaunchedEffect(rotation, started, loop, uris) {
+        if (!started || loop || uris.size <= 1) return@LaunchedEffect
+        delay(WALLPAPER_ROTATE_MS)
+        rotation++
+    }
+
+    // The static gradient stays opaque until the visible clip really has a frame
+    // on screen, then fades away — never the other way round.
+    val visibleLayer = layers[visible]
+    LaunchedEffect(started, visible, visibleLayer.firstFrame) {
+        if (!started) {
+            coverAlpha.snapTo(1f)
+            return@LaunchedEffect
         }
-        // Stall watchdog: if no frame has rendered in 2.5s (a dead/unreachable
-        // stream), skip to the next clip instead of sitting on the cover. Cancelled
-        // automatically when the uri (or player) changes.
-        delay(2_500L)
-        // Only a real stall counts. While the app isn't RESUMED the SurfaceView may
-        // have no surface, so NO clip can render — tripping here would falsely flag
-        // an error and drop to the gradient. Skip unless resumed.
-        val resumed = lifecycleOwner.lifecycle.currentState
-            .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        if (firstFrameGen == genBefore && resumed) {
-            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 2.5s), skipping: $uri")
+        if (visibleLayer.firstFrame) {
+            coverAlpha.animateTo(0f, tween(1_100))
+        }
+    }
+
+    // Stall watchdog: a dead stream (or no network yet) must not sit on the cover
+    // forever — fall back to the gradient and let the caller retry.
+    LaunchedEffect(started, visible, visibleLayer.player, visibleLayer.firstFrame) {
+        if (!started || visibleLayer.firstFrame || visibleLayer.player == null) {
+            return@LaunchedEffect
+        }
+        delay(WALLPAPER_READY_TIMEOUT_MS)
+        if (started && !visibleLayer.firstFrame) {
+            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 10s)")
             onError()
         }
     }
-    // The new clip's first frame is on screen → fade it in slowly.
-    LaunchedEffect(firstFrameGen) {
-        if (firstFrameGen > 0) alpha.animateTo(1f, tween(1100))
-    }
-    // SurfaceView, NOT TextureView: it's composited by the system (SurfaceFlinger)
-    // on its own thread, so the video never stutters when the UI thread is busy
-    // (grid scroll, focus animations) — a TextureView composites on the UI thread
-    // and freezes under load. It shows through the transparent window (see
-    // MainActivity.setBackgroundDrawable(null)). A SurfaceView can't alpha-blend,
-    // so the clip fade is a black cover on top instead: opaque when nothing is
-    // shown yet, clear once the frame is up.
+
     Box(Modifier.fillMaxSize()) {
-        androidx.compose.ui.viewinterop.AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx -> android.view.SurfaceView(ctx) },
-            // Bind the surface to whichever player is current. Re-runs when the
-            // player is rebuilt on return (the old, released one needs no cleanup);
-            // a no-op when it's null after release.
-            update = { view -> player?.setVideoSurfaceView(view) },
-        )
+        layers.forEachIndexed { index, layer ->
+            if (layer.player == null) return@forEachIndexed
+            val alpha = if (index == visible) 1f else incomingAlpha.value
+            androidx.compose.ui.viewinterop.AndroidView(
+                // The incoming clip must composite ABOVE the outgoing one, or the
+                // fade would happen underneath it. zIndex keeps that order without
+                // moving the layers between composition slots (which would recreate
+                // the view mid-crossfade).
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(if (index == visible) 0f else 1f)
+                    .graphicsLayer { this.alpha = alpha },
+                factory = { ctx ->
+                    if (crossfade) android.view.TextureView(ctx)
+                    else android.view.SurfaceView(ctx)
+                },
+                // Bind whichever player this layer currently owns. Re-runs when
+                // the player is rebuilt on return, and after a rotation.
+                update = { view ->
+                    val player = layer.player
+                    when (view) {
+                        is android.view.TextureView -> player?.setVideoTextureView(view)
+                        is android.view.SurfaceView -> player?.setVideoSurfaceView(view)
+                    }
+                },
+            )
+        }
+        // Static gradient cover: opaque until a real frame is on screen.
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { this.alpha = 1f - alpha.value }
+                .graphicsLayer { this.alpha = coverAlpha.value }
                 .background(coverBrush)
         )
     }
 }
 
-/** Sober startup screen: dark backdrop + a minimal spinning arc, nothing else. */
+/**
+ * Sober startup screen: dark backdrop, plus the breathing couch logo on a cold
+ * boot only. Coming back from an app ([showCouch] = false) must not flash the
+ * logo — the home video just starts behind the icons.
+ */
 @Composable
-private fun LoadingScreen() {
+private fun LoadingScreen(showCouch: Boolean = true) {
     Box(
         Modifier.fillMaxSize().background(Color(0xFF101216)),
         contentAlignment = Alignment.Center,
     ) {
-        // The couch logo, gently breathing, instead of a generic spinner.
-        val transition = rememberInfiniteTransition(label = "load")
-        val scale by transition.animateFloat(
-            initialValue = 0.9f,
-            targetValue = 1.06f,
-            animationSpec = infiniteRepeatable(
-                tween(950, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                androidx.compose.animation.core.RepeatMode.Reverse,
-            ),
-            label = "pulse",
-        )
-        Image(
-            painter = androidx.compose.ui.res.painterResource(com.conreo.couchytv.R.drawable.ic_couch),
-            contentDescription = null,
-            modifier = Modifier
-                .size(88.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale },
-        )
+        if (showCouch) {
+            val transition = rememberInfiniteTransition(label = "load")
+            val scale by transition.animateFloat(
+                initialValue = 0.9f,
+                targetValue = 1.06f,
+                animationSpec = infiniteRepeatable(
+                    tween(950, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    androidx.compose.animation.core.RepeatMode.Reverse,
+                ),
+                label = "pulse",
+            )
+            Image(
+                painter = androidx.compose.ui.res.painterResource(com.conreo.couchytv.R.drawable.ic_couch),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(88.dp)
+                    .graphicsLayer { scaleX = scale; scaleY = scale },
+            )
+        }
     }
 }
 

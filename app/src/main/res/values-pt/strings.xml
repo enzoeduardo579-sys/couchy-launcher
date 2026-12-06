@@ -123,12 +123,19 @@
     <string name="aerial_install_sub">Não instalado — obtenha na Play Store</string>
     <string name="aerial_open_sub">Abra o app para gerenciar seus vídeos e configurações</string>
 
+    <string name="cd_free_ram">Liberar memória agora</string>
+    <string name="cd_adjust">Configurações do launcher</string>
+    <string name="cd_system_settings">Configurações do Android</string>
+    <string name="ram_freed">%1$d MB liberados</string>
+    <string name="section_dock_position">Posição do dock</string>
+    <string name="dock_pos_x">Posição horizontal</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = borda esquerda · 100% = borda direita, passos de 1%</string>
+    <string name="dock_pos_y">Posição vertical</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = borda superior · 100% = borda inferior, passos de 1%</string>
     <string name="show_statusbar">Mostrar barra de status</string>
     <string name="show_statusbar_sub">Quando oculta, pressione Cima a partir da linha superior para revelar (MENU também abre configurações)</string>
     <string name="clock_24h">Relógio 24h</string>
     <string name="date_label">Data</string>
-    <string name="statusbar_glass">Fundo de vidro</string>
-    <string name="statusbar_glass_sub">Painel atrás dos ícones de status, como o dock — segue a configuração de arredondamento</string>
     <string name="show_vpn_button">Mostrar botão VPN</string>
     <string name="vpn_opens">Botão VPN abre</string>
     <string name="vpn_system">Configurações de VPN do sistema</string>

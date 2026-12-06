@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Gdy ukryty, naciśnij W górę z górnego wiersza, aby go pokazać (MENU również otwiera ustawienia)</string>
     <string name="clock_24h">Zegar 24-godzinny</string>
     <string name="date_label">Data</string>
-    <string name="statusbar_glass">Szklane tło</string>
-    <string name="statusbar_glass_sub">Panel za ikonami stanu, jak dok — podąża za ustawieniem zaokrąglenia</string>
     <string name="show_vpn_button">Pokaż przycisk VPN</string>
     <string name="vpn_opens">Przycisk VPN otwiera</string>
     <string name="vpn_system">Systemowe ustawienia VPN</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">W dół</string>
     <string name="cd_delete_section">Usuń sekcję</string>
     <string name="about_source">Kod źródłowy</string>
+    <string name="cd_free_ram">Zwolnij pamięć teraz</string>
+    <string name="cd_adjust">Ustawienia launchera</string>
+    <string name="cd_system_settings">Ustawienia systemu Android</string>
+    <string name="ram_freed">Zwolniono %1$d MB</string>
+    <string name="section_dock_position">Pozycja doku</string>
+    <string name="dock_pos_x">Pozycja pozioma</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = lewa krawędź · 100% = prawa krawędź, krok 1%</string>
+    <string name="dock_pos_y">Pozycja pionowa</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = górna krawędź · 100% = dolna krawędź, krok 1%</string>
 </resources>

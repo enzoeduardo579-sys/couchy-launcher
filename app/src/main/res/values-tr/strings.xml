@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Gizliyken, göstermek için üst satırdan Yukarı basın (MENÜ de ayarları açar)</string>
     <string name="clock_24h">24 saat formatı</string>
     <string name="date_label">Tarih</string>
-    <string name="statusbar_glass">Cam arka plan</string>
-    <string name="statusbar_glass_sub">Dock gibi durum simgelerinin arkasındaki panel — yuvarlaklık ayarını takip eder</string>
     <string name="show_vpn_button">VPN düğmesini göster</string>
     <string name="vpn_opens">VPN düğmesi açar</string>
     <string name="vpn_system">Sistem VPN ayarları</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Aşağı taşı</string>
     <string name="cd_delete_section">Bölümü sil</string>
     <string name="about_source">Kaynak kodu</string>
+    <string name="cd_free_ram">Belleği şimdi boşalt</string>
+    <string name="cd_adjust">Başlatıcı ayarları</string>
+    <string name="cd_system_settings">Android sistem ayarları</string>
+    <string name="ram_freed">%1$d MB boşaltıldı</string>
+    <string name="section_dock_position">Dock konumu</string>
+    <string name="dock_pos_x">Yatay konum</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = sol kenar · 100% = sağ kenar, 1% adım</string>
+    <string name="dock_pos_y">Dikey konum</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = üst kenar · 100% = alt kenar, 1% adım</string>
 </resources>

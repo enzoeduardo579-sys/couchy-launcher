@@ -1,6 +1,7 @@
 package com.conreo.couchytv.ui
 
-import androidx.compose.foundation.background
+import android.app.ActivityManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -8,96 +9,220 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.conreo.couchytv.R
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.conreo.couchytv.Actions
+import com.conreo.couchytv.R
+import com.conreo.couchytv.data.DATE_FORMATS
 import com.conreo.couchytv.data.NetStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/**
+ * The status bar is pinned at 75% of the global UI scale, so changing the dock
+ * icon size never resizes the clock or the RAM readout.
+ */
+private const val STATUS_BAR_SCALE = 0.75f
+
+/** Free-RAM refresh period. */
+private const val RAM_TICK_MS = 5_000L
+
+/**
+ * Top-right status cluster, 100% transparent (no panel of any kind):
+ * Wi-Fi · free RAM · ⚡ reclaim · sliders (launcher settings) · gear (Android
+ * settings) · date · clock.
+ *
+ * The clock, the date and the RAM figure each own their state INSIDE this
+ * composable, so their periodic ticks recompose this row only — never the dock
+ * or the app grid.
+ */
 @Composable
 fun StatusBar(
     net: NetStatus,
-    time: String,
-    date: String,
-    showVpn: Boolean,
-    glass: Boolean,
-    onVpnClick: () -> Unit,
+    h24: Boolean,
+    dateFormat: Int,
     onNetworkClick: () -> Unit,
-    onSettingsClick: () -> Unit,
+    onAdjust: () -> Unit,
+    onSystemSettings: () -> Unit,
 ) {
-    // Optional glass panel behind the icon cluster — same look as the dock
-    // panel, corners follow the roundness setting.
-    val cluster = if (glass) {
-        Modifier
-            .clip(SmoothCornerShape(LocalCornerRadius.current))
-            .background(Color(0xB3121418))
-            .background(Color.White.copy(alpha = 0.06f))
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-    } else Modifier
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 40.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Bumped by ⚡ to restart the RAM ticker, i.e. refresh the figure right away.
+    var ramRefresh by remember { mutableIntStateOf(0) }
+
+    val base = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(base.density * STATUS_BAR_SCALE, base.fontScale)
     ) {
-      Row(
-        modifier = cluster,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        // Order: VPN · network · settings · date · clock (clock far right)
-        if (showVpn) {
-            StatusIcon(
-                icon = AppIcons.Vpn,
-                active = net.vpn,
-                contentDescription = stringResource(R.string.cd_vpn),
-                onClick = onVpnClick,
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 40.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 1. Wi-Fi / Ethernet state.
+                StatusIcon(
+                    icon = when {
+                        net.ethernet -> AppIcons.Ethernet
+                        net.wifi -> AppIcons.Wifi
+                        else -> AppIcons.WifiOff
+                    },
+                    active = net.connected,
+                    contentDescription = stringResource(R.string.cd_network),
+                    onClick = onNetworkClick,
+                )
+                // 2. Free RAM, refreshed every 5 s off the main thread.
+                RamLabel(refreshKey = ramRefresh)
+                // 3. ⚡ reclaim background memory right now.
+                StatusIcon(
+                    icon = AppIcons.Bolt,
+                    active = true,
+                    contentDescription = stringResource(R.string.cd_free_ram),
+                    onClick = {
+                        scope.launch {
+                            val freed = withContext(Dispatchers.IO) { Actions.freeRam(context) }
+                            ramRefresh++
+                            Actions.toast(
+                                context,
+                                context.getString(R.string.ram_freed, freed),
+                            )
+                        }
+                    },
+                )
+                // 4. 🎚️ Couchy Launcher settings.
+                StatusIcon(
+                    icon = AppIcons.Display,
+                    active = true,
+                    contentDescription = stringResource(R.string.cd_adjust),
+                    onClick = onAdjust,
+                )
+                // 5. ⚙️ Android TV system settings.
+                StatusIcon(
+                    icon = AppIcons.Gear,
+                    active = true,
+                    contentDescription = stringResource(R.string.cd_system_settings),
+                    onClick = onSystemSettings,
+                )
+                // 6. Date then clock, far right.
+                ClockAndDate(h24 = h24, dateFormat = dateFormat)
+            }
         }
-        StatusIcon(
-            icon = when {
-                net.ethernet -> AppIcons.Ethernet
-                net.wifi -> AppIcons.Wifi
-                else -> AppIcons.WifiOff
-            },
-            active = net.connected,
-            contentDescription = stringResource(R.string.cd_network),
-            onClick = onNetworkClick,
-        )
-        StatusIcon(
-            icon = AppIcons.Gear,
-            active = true,
-            contentDescription = stringResource(R.string.cd_settings),
-            onClick = onSettingsClick,
-        )
-        if (date.isNotEmpty()) {
-            Text(
-                text = date,
-                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                color = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier.padding(start = 10.dp),
-            )
+    }
+}
+
+/** Free RAM, isolated so its 5 s tick can only recompose this text. */
+@Composable
+private fun RamLabel(refreshKey: Int) {
+    val context = LocalContext.current
+    val freeMb by produceState(initialValue = 0L, refreshKey) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        while (true) {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    am.getMemoryInfo(info)
+                    info.availMem / (1024 * 1024)
+                }.getOrDefault(0L)
+            }
+            delay(RAM_TICK_MS)
         }
+    }
+    Text(
+        text = stringResource(R.string.status_ram, freeMb),
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        color = Color.White.copy(alpha = 0.8f),
+        modifier = Modifier.padding(start = 6.dp),
+    )
+}
+
+/** Date + clock, each ticking on its own state so nothing else recomposes. */
+@Composable
+private fun ClockAndDate(h24: Boolean, dateFormat: Int) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // Format with the app's current locale (reflects the language override, and
+    // recomposes on change) — not Locale.getDefault(), which the framework can
+    // reset, leaving the date stuck in the previous language.
+    val locale = androidx.core.os.ConfigurationCompat
+        .getLocales(LocalConfiguration.current)
+        .get(0) ?: Locale.getDefault()
+
+    val time by produceState(initialValue = "", h24, locale, resumeTick) {
+        val fmt = SimpleDateFormat(if (h24) "HH:mm" else "h:mm a", locale)
+        while (true) {
+            value = fmt.format(Date())
+            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+        }
+    }
+    val date by produceState(initialValue = "", dateFormat, locale, resumeTick) {
+        val pattern = DATE_FORMATS.getOrElse(dateFormat) { "" }
+        if (pattern.isEmpty()) {
+            value = ""
+            return@produceState
+        }
+        val fmt = SimpleDateFormat(pattern, locale)
+        while (true) {
+            value = fmt.format(Date())
+            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+        }
+    }
+    if (date.isNotEmpty()) {
         Text(
-            // Tabular figures: digits keep a fixed width so the clock never jitters.
-            text = time,
+            text = date,
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-            color = Color.White,
+            color = Color.White.copy(alpha = 0.75f),
             modifier = Modifier.padding(start = 10.dp),
         )
-      }
     }
+    Text(
+        // Tabular figures: digits keep a fixed width so the clock never jitters.
+        text = time,
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        color = Color.White,
+        modifier = Modifier.padding(start = 10.dp),
+    )
 }
 
 @Composable

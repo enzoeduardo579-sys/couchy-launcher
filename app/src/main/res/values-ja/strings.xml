@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">非表示時は、最上段から上キーで表示（MENUでも設定を開けます）</string>
     <string name="clock_24h">24時間表示</string>
     <string name="date_label">日付</string>
-    <string name="statusbar_glass">ガラス背景</string>
-    <string name="statusbar_glass_sub">ドックのようなステータスアイコン背後のパネル — 丸み設定に追従</string>
     <string name="show_vpn_button">VPNボタンを表示</string>
     <string name="vpn_opens">VPNボタンで開く</string>
     <string name="vpn_system">システムVPN設定</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">下へ移動</string>
     <string name="cd_delete_section">セクションを削除</string>
     <string name="about_source">ソースコード</string>
+    <string name="cd_free_ram">今すぐメモリを解放</string>
+    <string name="cd_adjust">ランチャー設定</string>
+    <string name="cd_system_settings">Android システム設定</string>
+    <string name="ram_freed">%1$d MB 解放</string>
+    <string name="section_dock_position">ドックの位置</string>
+    <string name="dock_pos_x">水平位置</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = 左端 · 100% = 右端、1% 刻み</string>
+    <string name="dock_pos_y">垂直位置</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = 上端 · 100% = 下端、1% 刻み</string>
 </resources>

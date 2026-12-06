@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">숨겨진 경우 맨 위 행에서 위 키를 누르면 표시됩니다 (MENU로도 설정 열기 가능)</string>
     <string name="clock_24h">24시간제</string>
     <string name="date_label">날짜</string>
-    <string name="statusbar_glass">유리 배경</string>
-    <string name="statusbar_glass_sub">독과 같은 상태 아이콘 뒤의 패널 — 둥글기 설정을 따릅니다</string>
     <string name="show_vpn_button">VPN 버튼 표시</string>
     <string name="vpn_opens">VPN 버튼으로 열기</string>
     <string name="vpn_system">시스템 VPN 설정</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">아래로 이동</string>
     <string name="cd_delete_section">섹션 삭제</string>
     <string name="about_source">소스 코드</string>
+    <string name="cd_free_ram">지금 메모리 확보</string>
+    <string name="cd_adjust">런처 설정</string>
+    <string name="cd_system_settings">Android 시스템 설정</string>
+    <string name="ram_freed">%1$dMB 확보</string>
+    <string name="section_dock_position">독 위치</string>
+    <string name="dock_pos_x">가로 위치</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = 왼쪽 끝 · 100% = 오른쪽 끝, 1% 단위</string>
+    <string name="dock_pos_y">세로 위치</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = 위쪽 끝 · 100% = 아래쪽 끝, 1% 단위</string>
 </resources>

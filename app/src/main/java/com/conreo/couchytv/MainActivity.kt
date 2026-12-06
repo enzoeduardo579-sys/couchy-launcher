@@ -1,6 +1,7 @@
 package com.conreo.couchytv
 
 import android.content.BroadcastReceiver
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -11,7 +12,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.conreo.couchytv.data.IconCache
 import com.conreo.couchytv.ui.LauncherApp
 import java.util.Locale
 
@@ -20,6 +23,16 @@ class MainActivity : ComponentActivity() {
     /** Bumped whenever a package is installed/removed so the app grid rescans. */
     var rescanTick by mutableIntStateOf(0)
         private set
+
+    /**
+     * True only on the very first resume of this activity instance. Returning
+     * from an app must NOT flash the couch boot logo over the home screen, so
+     * the loading states read this to skip the logo entirely.
+     */
+    var showBootLogo by mutableStateOf(true)
+        private set
+
+    private var resumeCount = 0
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -67,7 +80,25 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            LauncherApp(rescanTick)
+            LauncherApp(rescanTick, showBootLogo)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeCount++
+        // From the second resume on we're coming back from an app: no couch.
+        if (resumeCount > 1) showBootLogo = false
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The launcher is a home screen: it lives in the background almost all
+        // the time, and on a 2 GB TV it is the first thing the system trims.
+        // Drop the bitmap cache the moment the UI is hidden or the device is low.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            IconCache.clear()
+            System.gc()
         }
     }
 

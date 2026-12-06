@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">छिपा होने पर, दिखाने के लिए ऊपरी पंक्ति से ऊपर दबाएँ (MENU भी सेटिंग्स खोलता है)</string>
     <string name="clock_24h">24-घंटे की घड़ी</string>
     <string name="date_label">दिनांक</string>
-    <string name="statusbar_glass">काँच की पृष्ठभूमि</string>
-    <string name="statusbar_glass_sub">डॉक की तरह स्टेटस आइकन के पीछे पैनल — गोलाई सेटिंग का अनुसरण करता है</string>
     <string name="show_vpn_button">VPN बटन दिखाएँ</string>
     <string name="vpn_opens">VPN बटन खोलता है</string>
     <string name="vpn_system">सिस्टम VPN सेटिंग्स</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">नीचे ले जाएँ</string>
     <string name="cd_delete_section">सेक्शन हटाएँ</string>
     <string name="about_source">सोर्स कोड</string>
+    <string name="cd_free_ram">अभी मेमोरी खाली करें</string>
+    <string name="cd_adjust">लॉन्चर सेटिंग्स</string>
+    <string name="cd_system_settings">Android सिस्टम सेटिंग्स</string>
+    <string name="ram_freed">%1$d MB खाली हुआ</string>
+    <string name="section_dock_position">डॉक की स्थिति</string>
+    <string name="dock_pos_x">क्षैतिज स्थिति</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = बायाँ किनारा · 100% = दायाँ किनारा, 1% कदम</string>
+    <string name="dock_pos_y">लंबवत स्थिति</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = ऊपरी किनारा · 100% = निचला किनारा, 1% कदम</string>
 </resources>

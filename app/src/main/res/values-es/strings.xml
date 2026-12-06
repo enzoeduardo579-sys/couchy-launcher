@@ -139,8 +139,6 @@
     <string name="show_statusbar_sub">Cuando está oculta, presione Arriba desde la fila superior para revelarla (MENÚ también abre ajustes)</string>
     <string name="clock_24h">Reloj 24h</string>
     <string name="date_label">Fecha</string>
-    <string name="statusbar_glass">Fondo de cristal</string>
-    <string name="statusbar_glass_sub">Panel detrás de los iconos de estado, como el dock — sigue el ajuste de redondez</string>
     <string name="show_vpn_button">Mostrar botón VPN</string>
     <string name="vpn_opens">Botón VPN abre</string>
     <string name="vpn_system">Ajustes VPN del sistema</string>
@@ -193,4 +191,13 @@
     <string name="cd_move_down">Bajar</string>
     <string name="cd_delete_section">Eliminar sección</string>
     <string name="about_source">Código fuente</string>
+    <string name="cd_free_ram">Liberar memoria ahora</string>
+    <string name="cd_adjust">Ajustes del launcher</string>
+    <string name="cd_system_settings">Ajustes del sistema Android</string>
+    <string name="ram_freed">%1$d MB liberados</string>
+    <string name="section_dock_position">Posición del dock</string>
+    <string name="dock_pos_x">Posición horizontal</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = borde izquierdo · 100% = borde derecho, pasos del 1%</string>
+    <string name="dock_pos_y">Posición vertical</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = borde superior · 100% = borde inferior, pasos del 1%</string>
 </resources>

@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Когда скрыта, нажмите Вверх из верхнего ряда, чтобы показать (MENU также открывает настройки)</string>
     <string name="clock_24h">24-часовой формат</string>
     <string name="date_label">Дата</string>
-    <string name="statusbar_glass">Стеклянный фон</string>
-    <string name="statusbar_glass_sub">Панель за значками состояния, как док — следует настройке скругления</string>
     <string name="show_vpn_button">Показать кнопку VPN</string>
     <string name="vpn_opens">Кнопка VPN открывает</string>
     <string name="vpn_system">Системные настройки VPN</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Вниз</string>
     <string name="cd_delete_section">Удалить раздел</string>
     <string name="about_source">Исходный код</string>
+    <string name="cd_free_ram">Освободить память</string>
+    <string name="cd_adjust">Настройки лаунчера</string>
+    <string name="cd_system_settings">Настройки Android</string>
+    <string name="ram_freed">Освобождено %1$d МБ</string>
+    <string name="section_dock_position">Положение дока</string>
+    <string name="dock_pos_x">Горизонтальное положение</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = левый край · 100% = правый край, шаг 1%</string>
+    <string name="dock_pos_y">Вертикальное положение</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = верхний край · 100% = нижний край, шаг 1%</string>
 </resources>

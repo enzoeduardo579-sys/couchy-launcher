@@ -12,6 +12,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import androidx.compose.runtime.Immutable
 
+@Immutable
 @Serializable
 data class CategoryCfg(
     val id: String,
@@ -54,8 +55,6 @@ data class LauncherConfig(
     /** package of the app the VPN icon opens; empty = system VPN settings */
     val vpnApp: String = "",
     val showVpnButton: Boolean = true,
-    /** wrap the status-bar icons in the same glass panel as dock mode */
-    val statusBarGlass: Boolean = true,
     /** index into DATE_FORMATS; 0 = no date shown */
     val dateFormat: Int = 0,
     // ----- display options -----
@@ -75,6 +74,10 @@ data class LauncherConfig(
     val language: String = "",
     /** 0 = carousel (fixed selection), 1 = grid, 2 = dock */
     val layout: Int = 2, // Dock
+    /** dock horizontal anchor, percent of the screen width (0 = left edge, 100 = right edge) */
+    val dockX: Int = 50,
+    /** dock vertical anchor, percent of the screen height (0 = top edge, 100 = bottom edge) */
+    val dockY: Int = 88,
 )
 
 const val LAYOUT_CAROUSEL = 0

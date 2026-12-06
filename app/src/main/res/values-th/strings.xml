@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">เมื่อซ่อนอยู่ กดขึ้นจากแถวบนสุดเพื่อแสดง (MENU ยังเปิดการตั้งค่าด้วย)</string>
     <string name="clock_24h">นาฬิกา 24 ชม.</string>
     <string name="date_label">วันที่</string>
-    <string name="statusbar_glass">พื้นหลังแบบกระจก</string>
-    <string name="statusbar_glass_sub">แผงด้านหลังไอคอนสถานะ เช่นเดียวกับ dock — ตามการตั้งค่าความมน</string>
     <string name="show_vpn_button">แสดงปุ่ม VPN</string>
     <string name="vpn_opens">ปุ่ม VPN เปิด</string>
     <string name="vpn_system">การตั้งค่า VPN ของระบบ</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">เลื่อนลง</string>
     <string name="cd_delete_section">ลบส่วน</string>
     <string name="about_source">ซอร์สโค้ด</string>
+    <string name="cd_free_ram">คืนหน่วยความจำตอนนี้</string>
+    <string name="cd_adjust">การตั้งค่าตัวเรียกใช้</string>
+    <string name="cd_system_settings">การตั้งค่าระบบ Android</string>
+    <string name="ram_freed">คืนหน่วยความจำ %1$d MB</string>
+    <string name="section_dock_position">ตำแหน่งด็อก</string>
+    <string name="dock_pos_x">ตำแหน่งแนวนอน</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = ขอบซ้าย · 100% = ขอบขวา ทีละ 1%</string>
+    <string name="dock_pos_y">ตำแหน่งแนวตั้ง</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = ขอบบน · 100% = ขอบล่าง ทีละ 1%</string>
 </resources>
