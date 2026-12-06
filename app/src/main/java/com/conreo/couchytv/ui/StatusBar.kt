@@ -27,14 +27,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.conreo.couchytv.Actions
@@ -57,6 +59,20 @@ private const val STATUS_BAR_SCALE = 0.75f
 
 /** Free-RAM refresh period. */
 private const val RAM_TICK_MS = 5_000L
+
+/**
+ * The ONE style shared by the RAM figure, the date and the clock: same instance,
+ * same colour, same size, tabular figures so the digits never jitter.
+ */
+private val StatusBarTextStyle = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 14.sp,
+    lineHeight = 16.sp,
+    letterSpacing = 0.sp,
+    fontFeatureSettings = "tnum",
+    color = Color.White,
+)
 
 /**
  * Top-right status cluster, 100% transparent (no panel of any kind):
@@ -153,19 +169,6 @@ fun StatusBar(
     }
 }
 
-/**
- * The one style shared by the RAM figure, the date and the clock — same family,
- * size, weight and tracking, with tabular figures so nothing jitters.
- */
-@Composable
-private fun statusTextStyle(): TextStyle = MaterialTheme.typography.titleMedium.copy(
-    fontFamily = MaterialTheme.typography.titleMedium.fontFamily,
-    fontSize = MaterialTheme.typography.titleMedium.fontSize,
-    fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
-    letterSpacing = MaterialTheme.typography.titleMedium.letterSpacing,
-    fontFeatureSettings = "tnum",
-)
-
 /** Free RAM, isolated so its 5 s tick can only recompose this text. */
 @Composable
 private fun RamLabel(refreshKey: Int) {
@@ -185,8 +188,7 @@ private fun RamLabel(refreshKey: Int) {
     }
     Text(
         text = stringResource(R.string.status_ram, freeMb),
-        style = statusTextStyle(),
-        color = Color.White.copy(alpha = 0.8f),
+        style = StatusBarTextStyle,
         modifier = Modifier.padding(start = 6.dp),
     )
 }
@@ -210,11 +212,13 @@ private fun ClockAndDate(h24: Boolean, dateFormat: Int) {
         .getLocales(LocalConfiguration.current)
         .get(0) ?: Locale.getDefault()
 
+    // Plain Compose Text fed by a light 1 s tick — no native TextClock, whose
+    // condensed typeface never matched the rest of the bar.
     val time by produceState(initialValue = "", h24, locale, resumeTick) {
         val fmt = SimpleDateFormat(if (h24) "HH:mm" else "h:mm a", locale)
         while (true) {
             value = fmt.format(Date())
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+            delay(1_000L)
         }
     }
     val date by produceState(initialValue = "", dateFormat, locale, resumeTick) {
@@ -225,22 +229,22 @@ private fun ClockAndDate(h24: Boolean, dateFormat: Int) {
         }
         val fmt = SimpleDateFormat(pattern, locale)
         while (true) {
+            // Same 1 s tick, but the value only changes once a day, and equal
+            // values never trigger a recomposition.
             value = fmt.format(Date())
-            delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+            delay(1_000L)
         }
     }
     if (date.isNotEmpty()) {
         Text(
             text = date,
-            style = statusTextStyle(),
-            color = Color.White.copy(alpha = 0.75f),
+            style = StatusBarTextStyle,
             modifier = Modifier.padding(start = 10.dp),
         )
     }
     Text(
         text = time,
-        style = statusTextStyle(),
-        color = Color.White,
+        style = StatusBarTextStyle,
         modifier = Modifier.padding(start = 10.dp),
     )
 }

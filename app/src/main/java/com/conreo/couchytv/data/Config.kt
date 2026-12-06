@@ -61,12 +61,12 @@ data class LauncherConfig(
     val showAppLabels: Boolean = true,
     /** spacing step 0..4 (see GAP_SIZES) */
     val spacing: Int = 1, // Small
-    /** icon size step 0..4 (see ICON_SIZES) */
-    val iconScale: Int = 1, // Small
+    /** icon size, percent of ICON_BASE_WIDTH (50..130, step 5) */
+    val iconPercent: Int = 100,
     /** icon/panel corner roundness step 0..4 (see CORNER_RADII) */
     val cornerRadius: Int = 3, // Large
-    /** UI scale: 0 = Auto (compact high-DPI TVs), 1..5 = fixed (see UI_SCALES) */
-    val uiScale: Int = 0, // Auto
+    /** UI scale index (see UI_SCALES). Pinned to 75 % by ConfigStore. */
+    val uiScale: Int = 1,
     /** language code (e.g. "fr", "de"); empty = system default */
     val language: String = "",
     /** 0 = carousel (fixed selection), 1 = grid, 2 = dock */
@@ -76,6 +76,9 @@ data class LauncherConfig(
     /** dock vertical anchor, percent of the screen height (0 = top edge, 100 = bottom edge) */
     val dockY: Int = 88,
 )
+
+/** Index into UI_SCALES that resolves to 0.75f — the only scale the launcher uses. */
+const val UI_SCALE_FIXED = 1
 
 const val LAYOUT_CAROUSEL = 0
 const val LAYOUT_GRID = 1
@@ -102,9 +105,9 @@ class ConfigStore(private val context: Context) {
         val stored = prefs[KEY_CONFIG]?.let {
             runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
         } ?: LauncherConfig(categories = defaultCategories(context))
-        // The launcher is dock-only: configs saved by the carousel/grid era are
-        // migrated on read, so no other layout can ever come back.
-        stored.copy(layout = LAYOUT_DOCK)
+        // The launcher is dock-only and locked to 75 % UI scale: configs saved
+        // by older versions are migrated on read, so neither can come back.
+        stored.copy(layout = LAYOUT_DOCK, uiScale = UI_SCALE_FIXED)
     }
 
     private fun defaultCategories(ctx: Context) = listOf(
@@ -119,7 +122,9 @@ class ConfigStore(private val context: Context) {
             val current = prefs[KEY_CONFIG]?.let {
                 runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
             } ?: LauncherConfig()
-            prefs[KEY_CONFIG] = json.encodeToString(transform(current).copy(layout = LAYOUT_DOCK))
+            prefs[KEY_CONFIG] = json.encodeToString(
+                transform(current).copy(layout = LAYOUT_DOCK, uiScale = UI_SCALE_FIXED)
+            )
         }
     }
 }

@@ -67,6 +67,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -96,8 +97,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
-/** Icon size steps (card width) — 5 levels for fine control. */
-val ICON_SIZES = listOf(120.dp, 150.dp, 190.dp, 230.dp, 270.dp)
+/** Card width at 100 % icon size; the user picks 50 %..130 % of this. */
+val ICON_BASE_WIDTH = 190.dp
 
 /** Allocated ONCE — recomposition never rebuilds the scrim brushes. */
 // Full: darkens the whole wallpaper evenly.
@@ -316,7 +317,7 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
 
     // ----- display dimensions: size + spacing drive everything, columns
     // are always derived from available width (never a fixed count) -----
-    val cardWidth: Dp = ICON_SIZES[config.iconScale.coerceIn(0, ICON_SIZES.size - 1)]
+    val cardWidth: Dp = ICON_BASE_WIDTH * (config.iconPercent.coerceIn(50, 130) / 100f)
     val gap: Dp = GAP_SIZES[config.spacing.coerceIn(0, GAP_SIZES.size - 1)]
 
     // Columns as laid out on screen (mirrors the padding used by GridSection /
@@ -989,8 +990,14 @@ private fun DockArea(
 
     BoxWithConstraints(modifier) {
         val cardHeight = cardWidth * 9f / 16f
-        // Row height: the icon, the focus underline, and the padding on both sides.
-        val dockHeight = cardHeight + DockUnderlineSpace + DockRowPadding * 2
+        // The row's measured height once it is laid out; until then the analytic
+        // estimate. Using the real height is what lets 100 % put the container's
+        // last pixel exactly on the screen's bottom edge — no phantom margin.
+        var measuredRowPx by remember { mutableIntStateOf(0) }
+        val estimatedHeight = cardHeight + DockUnderlineSpace + DockRowPadding * 2
+        val dockHeight = if (measuredRowPx > 0) {
+            with(androidx.compose.ui.platform.LocalDensity.current) { measuredRowPx.toDp() }
+        } else estimatedHeight
         // Dock anchor: 0 % = flush with the left/top edge, 100 % = flush with the
         // right/bottom edge. No minimum margin anywhere, so every 1 % step moves.
         val anchorX = config.dockX.coerceIn(0, 100) / 100f
@@ -1019,6 +1026,7 @@ private fun DockArea(
                 cardWidth = cardWidth,
                 gap = gap,
                 rowWidth = rowWidth,
+                modifier = Modifier.onSizeChanged { measuredRowPx = it.height },
                 onLaunch = onLaunch,
                 onMenu = onMenu,
             )
@@ -1051,6 +1059,7 @@ private fun DockRow(
     cardWidth: Dp,
     gap: Dp,
     rowWidth: Dp,
+    modifier: Modifier = Modifier,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
@@ -1077,7 +1086,7 @@ private fun DockRow(
     LazyRow(
         state = state,
         contentPadding = PaddingValues(horizontal = DockRowPadding, vertical = DockRowPadding),
-        modifier = Modifier
+        modifier = modifier
             .width(rowWidth)
             // Strictly one line: swallowing Down here is what keeps the dock from
             // ever opening a second row or an app grid underneath it.
@@ -1156,35 +1165,34 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
 
 /** Wallpaper rotation: a new clip starts every 4 minutes. */
 private const val WALLPAPER_ROTATE_MS = 240_000L
-/** The next clip starts preloading 5 s before that mark. */
-private const val WALLPAPER_PRELOAD_MS = WALLPAPER_ROTATE_MS - 5_000L
-/** Slow, cinematic dissolve between the outgoing and the incoming clip. */
-private const val WALLPAPER_CROSSFADE_MS = 3_200
-/** How long to wait for a clip's first frame before calling the stream dead. */
-private const val WALLPAPER_READY_TIMEOUT_MS = 10_000L
+/** Dim the running clip to 92 % before swapping the media item. */
+private const val WALLPAPER_DIM_IN_MS = 900
+/** Reveal the new clip once its first frame is really on the panel. */
+private const val WALLPAPER_DIM_OUT_MS = 1_400
+/** How long a new clip may take to render its first frame. */
+private const val WALLPAPER_READY_TIMEOUT_MS = 12_000L
+/** Stuck in BUFFERING for this long → hard restart. */
+private const val WALLPAPER_BUFFER_STALL_MS = 4_000L
+/** Playhead frozen for this long while playing → hard restart. */
+private const val WALLPAPER_POSITION_STALL_MS = 3_000L
+/** Grace period before restarting after a decoder error. */
+private const val WALLPAPER_RESTART_DELAY_MS = 300L
+
+private val DimInEasing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
+private val DimOutEasing = androidx.compose.animation.core.CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)
 
 /**
- * One video layer: its player, the clip it plays, and whether its first frame
- * has been drawn. During a crossfade two of these are alive — the outgoing clip
- * keeps playing at alpha 1 while the incoming one fades in on top of it.
- */
-private class VideoLayer {
-    var player by mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null)
-    var uri by mutableStateOf<String?>(null)
-    var firstFrame by mutableStateOf(false)
-}
-
-/**
- * Wallpaper player, deliberately lean: 8 MB of buffer, no audio track, no
- * playback optimisations meant for interactive video. A wallpaper never seeks
- * and is never scrubbed, so the default ~50 s buffer is pure wasted RAM on a
+ * Wallpaper player, deliberately lean but 4K-safe: 24 MB of buffer (a 4K scene
+ * at high bitrate drains anything smaller), no audio track, and no playback
+ * optimisations meant for interactive video. A wallpaper never seeks and is
+ * never scrubbed, so the default ~50 s buffer would be pure wasted RAM on a
  * 2 GB TV.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun buildWallpaperPlayer(
     context: android.content.Context,
-    loop: Boolean,
     speed: Float,
+    repeatAll: Boolean,
 ): androidx.media3.exoplayer.ExoPlayer {
     val renderers = androidx.media3.exoplayer.DefaultRenderersFactory(context)
         .setEnableDecoderFallback(true) // fall back to SW decoder on odd clips
@@ -1196,8 +1204,8 @@ private fun buildWallpaperPlayer(
     val dataSource = androidx.media3.datasource.DefaultDataSource.Factory(context, http)
     val sourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSource)
     val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-        .setBufferDurationsMs(2_000, 4_000, 1_000, 1_500)
-        .setTargetBufferBytes(8 * 1024 * 1024)
+        .setBufferDurationsMs(4_000, 10_000, 1_500, 2_500)
+        .setTargetBufferBytes(24 * 1024 * 1024)
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
     return androidx.media3.exoplayer.ExoPlayer.Builder(context)
@@ -1206,8 +1214,8 @@ private fun buildWallpaperPlayer(
         .setLoadControl(loadControl)
         .build()
         .apply {
-            repeatMode = if (loop) androidx.media3.common.Player.REPEAT_MODE_ONE
-            else androidx.media3.common.Player.REPEAT_MODE_OFF
+            repeatMode = if (repeatAll) androidx.media3.common.Player.REPEAT_MODE_ALL
+            else androidx.media3.common.Player.REPEAT_MODE_ONE
             volume = 0f
             // Nothing to hear: never instantiate the audio renderer's decoder.
             trackSelectionParameters = trackSelectionParameters.buildUpon()
@@ -1221,10 +1229,9 @@ private fun buildWallpaperPlayer(
 }
 
 /**
- * Hands every hardware resource back to the foreground app. Called the moment
- * the launcher is stopped, and again after a crossfade retires a clip: on a
- * MediaTek TV the hardware decoder is a single scarce resource, and holding it
- * while YouTube plays is what made the other app stutter.
+ * Hands every hardware resource back to the foreground app. On a MediaTek TV the
+ * hardware decoder is a single scarce resource: holding it while YouTube plays
+ * is what makes the other app stutter.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun releaseWallpaperPlayer(player: androidx.media3.exoplayer.ExoPlayer?) {
@@ -1235,14 +1242,20 @@ private fun releaseWallpaperPlayer(player: androidx.media3.exoplayer.ExoPlayer?)
 }
 
 /**
- * Live video wallpaper behind the launcher, muted, aspect-filled, via ExoPlayer.
+ * Live video wallpaper behind the launcher: ONE ExoPlayer on ONE SurfaceView.
  *
- * Two layers: the current clip stays at full opacity while the NEXT one is
- * preloaded underneath (invisible) until its first frame is ready, then a long
- * crossfade brings it in. Only when it is fully opaque is the outgoing player
- * paused and released, so the static gradient behind can never flash through
- * during a rotation. [loop] true repeats one clip (the user's own video);
- * false advances through the aerial collection.
+ * Two decoders (or a TextureView, which has to copy every 4K frame through the
+ * GPU) is exactly what froze the TCL 55T66C, so there is a single hardware
+ * player here and nothing else. Rotation therefore happens on that same player:
+ * dim the running clip to 92 %, swap the MediaItem at the darkest point, and
+ * reveal the next clip only once `onRenderedFirstFrame` says it is really on the
+ * panel. The static gradient is at alpha 0 the whole time, so it can never flash
+ * through a transition.
+ *
+ * A watchdog restarts playback after a decoder error (300 ms) or when the player
+ * sits in BUFFERING / a frozen playhead for too long. Backgrounding only pauses
+ * — the decoder keeps the last frame — and it is released only under critical
+ * memory pressure.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -1257,224 +1270,242 @@ private fun VideoWallpaper(
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
-    // TextureView can alpha-blend, a SurfaceView cannot — the crossfade needs two
-    // layers that dissolve into each other. A single looping clip (the user's own
-    // video) never crossfades, so it keeps the cheaper, jank-proof SurfaceView.
-    val crossfade = uris.size > 1
-    val layers = remember { listOf(VideoLayer(), VideoLayer()) }
-    var visible by remember { mutableIntStateOf(0) }
-    val incomingAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
-    val coverAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
-    var rotation by remember { mutableIntStateOf(0) }
-    // Bumped when critical memory pressure forces the players out, so the build
-    // effect below knows it has to recreate them.
-    var epoch by remember { mutableIntStateOf(0) }
+    // Stable identity: callers rebuild `listOf(...)` on every recomposition, and
+    // a list used directly as an effect key would recreate the player each time.
+    val playlist = remember(uris) { uris.toList() }
 
-    // Track STARTED without the ktx extension: pause on ON_STOP, resume on
-    // ON_START/ON_RESUME (i.e. when coming back from an app).
-    var started by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    var player by remember { mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null) }
+    var index by remember { mutableIntStateOf(0) }
+    var firstFrame by remember { mutableStateOf(false) }
+    // Bumped to rebuild the player after critical memory pressure.
+    var epoch by remember { mutableIntStateOf(0) }
+    // Critical pressure released the decoder: stay off until the next resume.
+    var trimHold by remember { mutableStateOf(false) }
+    var rotationTick by remember { mutableIntStateOf(0) }
+    val coverAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
+    val dim = remember { androidx.compose.animation.core.Animatable(0f) }
+
+    var resumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED)
     }
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, _ ->
-            started = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            resumed = lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // A settings change / retry restarts from scratch: drop every player so the
-    // load effect below rebuilds the first clip.
-    LaunchedEffect(restartKey) {
-        if (restartKey == 0) return@LaunchedEffect
-        layers.forEach { layer ->
-            releaseWallpaperPlayer(layer.player)
-            layer.player = null
-            layer.uri = null
-            layer.firstFrame = false
+    /** Clean restart on the SAME player — never a second decoder. */
+    fun restartNow(p: androidx.media3.exoplayer.ExoPlayer) {
+        if (playlist.isEmpty()) return
+        val uri = playlist[index.mod(playlist.size)]
+        firstFrame = false
+        runCatching { p.stop() }
+        runCatching { p.clearMediaItems() }
+        runCatching {
+            p.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri))
+            p.prepare()
+            p.play()
         }
-        rotation = 0
-        incomingAlpha.snapTo(0f)
-        coverAlpha.snapTo(1f)
     }
 
-    // Build (or rebuild) the visible layer's player while we are visible.
-    LaunchedEffect(started, restartKey, uris, visible, epoch) {
-        if (!started || uris.isEmpty()) return@LaunchedEffect
-        val layer = layers[visible]
-        val uri = layer.uri?.takeIf { it in uris } ?: uris[0]
-        if (layer.player == null) {
-            layer.uri = uri
-            layer.firstFrame = false
-            val player = buildWallpaperPlayer(context, loop, speed)
-            player.addListener(object : androidx.media3.common.Player.Listener {
-                override fun onRenderedFirstFrame() { layer.firstFrame = true }
-                override fun onPlaybackStateChanged(state: Int) {
-                    // Clip finished (loop off) → crossfade to the next aerial.
-                    if (state == androidx.media3.common.Player.STATE_ENDED &&
-                        !loop && layers[visible] === layer
-                    ) rotation++
+    // The one and only player.
+    DisposableEffect(playlist, restartKey, epoch, trimHold) {
+        if (playlist.isEmpty() || trimHold) {
+            onDispose { }
+        } else {
+            val p = buildWallpaperPlayer(context, speed, repeatAll = playlist.size > 1)
+            p.addListener(object : androidx.media3.common.Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    firstFrame = true
                 }
+
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    android.util.Log.w("LiteTV", "wallpaper play error ${error.errorCodeName}: $uri")
-                    if (layers[visible] === layer) onError()
+                    android.util.Log.w("LiteTV", "wallpaper error ${error.errorCodeName}; restarting")
+                    // A dead MediaTek decoder never recovers on its own: rebuild
+                    // playback on the same player once it has been released.
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                        { runCatching { restartNow(p) } },
+                        WALLPAPER_RESTART_DELAY_MS,
+                    )
                 }
             })
-            layer.player = player
-            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri))
-            player.prepare()
-            player.play()
-        } else {
-            layer.player?.play()
+            player = p
+            firstFrame = false
+            index = index.coerceIn(0, playlist.size - 1)
+            runCatching {
+                p.setMediaItem(androidx.media3.common.MediaItem.fromUri(playlist[index]))
+                p.prepare()
+                p.play()
+            }
+            onDispose {
+                player = null
+                releaseWallpaperPlayer(p)
+            }
         }
     }
 
-    // ON_PAUSE / ON_STOP: pause only — never release. The decoder keeps the last
-    // frame on the TextureView, so pressing Home or closing an app brings the
-    // wallpaper back with 0 ms of delay and no static-gradient flash.
-    LaunchedEffect(started) {
-        if (started) layers[visible].player?.play()
-        else layers.forEach { it.player?.pause() }
+    // ON_PAUSE / ON_STOP: pause only. The last frame stays on the SurfaceView, so
+    // Home (ON_RESUME) shows the video again with no decoder rebuild and no flash.
+    LaunchedEffect(resumed, player, epoch, trimHold) {
+        val p = player ?: return@LaunchedEffect
+        if (resumed) runCatching { if (!p.isPlaying) p.play() }
+        else runCatching { p.pause() }
     }
 
-    // The ONLY case in which the wallpaper gives its decoder back: the system
-    // reporting critical memory pressure. `epoch` rebuilds it as soon as the
-    // pressure is gone.
+    // Critical pressure: the ONLY case in which the decoder is given back. It
+    // comes back on the next ON_RESUME, when the launcher is visible again.
     LaunchedEffect(MemoryPressure.critical) {
         if (!MemoryPressure.critical) return@LaunchedEffect
-        layers.forEach { layer ->
-            releaseWallpaperPlayer(layer.player)
-            layer.player = null
-            layer.uri = null
-            layer.firstFrame = false
-        }
-        incomingAlpha.snapTo(0f)
-        coverAlpha.snapTo(1f)
-        epoch++
         MemoryPressure.consume()
+        trimHold = true
+        firstFrame = false
+        coverAlpha.snapTo(1f)
+        dim.snapTo(0f)
+    }
+    // Only a real background → foreground transition brings the decoder back;
+    // recreating it while the launcher is already visible would defeat the trim.
+    var wasResumed by remember { mutableStateOf(resumed) }
+    LaunchedEffect(resumed, trimHold) {
+        if (resumed && !wasResumed && trimHold) {
+            trimHold = false
+            epoch++
+        }
+        wasResumed = resumed
     }
 
-    // Rotation: preload the next clip, then crossfade. Nothing is released until
-    // the incoming clip is fully opaque, so the gradient never leaks through.
-    LaunchedEffect(rotation, started) {
-        if (rotation == 0 || !started || uris.isEmpty()) return@LaunchedEffect
-        val target = uris[rotation % uris.size]
-        val current = layers[visible]
-        if (target == current.uri) return@LaunchedEffect
-        if (current.player == null) {
-            // Nothing on screen yet (returned from an app mid-rotation): just
-            // load it straight into the visible layer.
-            current.uri = target
-            current.firstFrame = false
-            return@LaunchedEffect
-        }
-        val next = layers[1 - visible]
-        releaseWallpaperPlayer(next.player)
-        next.player = null
-        next.uri = target
-        next.firstFrame = false
-        val player = buildWallpaperPlayer(context, loop = false, speed = speed)
-        player.addListener(object : androidx.media3.common.Player.Listener {
-            override fun onRenderedFirstFrame() { next.firstFrame = true }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                android.util.Log.w("LiteTV", "wallpaper next error ${error.errorCodeName}: $target")
+    // Anti-freeze watchdog: 4 s stuck in BUFFERING, or a playhead frozen for 3 s
+    // while playing, means the decoder died — restart it cleanly, no user action.
+    LaunchedEffect(resumed, player, playlist) {
+        val p = player ?: return@LaunchedEffect
+        if (!resumed) return@LaunchedEffect
+        var lastPos = p.currentPosition
+        var progressedAt = System.currentTimeMillis()
+        var bufferingAt =
+            if (p.playbackState == androidx.media3.common.Player.STATE_BUFFERING) progressedAt else 0L
+        while (true) {
+            delay(500)
+            val now = System.currentTimeMillis()
+            if (p.playbackState == androidx.media3.common.Player.STATE_BUFFERING) {
+                if (bufferingAt == 0L) bufferingAt = now
+                // A freshly prepared 4K clip may legitimately take a while to
+                // fill its buffer; only a mid-playback stall counts as dead.
+                val limit =
+                    if (firstFrame) WALLPAPER_BUFFER_STALL_MS else WALLPAPER_READY_TIMEOUT_MS
+                if (now - bufferingAt > limit) {
+                    android.util.Log.w("LiteTV", "wallpaper stuck buffering; restarting")
+                    restartNow(p)
+                    bufferingAt = 0L
+                    progressedAt = now
+                    lastPos = 0
+                    continue
+                }
+            } else {
+                bufferingAt = 0L
             }
-        })
-        next.player = player
-        player.setMediaItem(androidx.media3.common.MediaItem.fromUri(target))
-        player.prepare()
-        player.play()
-        incomingAlpha.snapTo(0f)
-        // Preload: wait for a real frame before the fade starts.
-        val ready = withTimeoutOrNull(WALLPAPER_READY_TIMEOUT_MS) {
-            while (!next.firstFrame) delay(50)
-            true
-        } ?: false
-        if (!ready) {
-            releaseWallpaperPlayer(player)
-            next.player = null
-            next.uri = null
-            android.util.Log.w("LiteTV", "wallpaper next never rendered: $target")
-            onError()
-            return@LaunchedEffect
+            val pos = runCatching { p.currentPosition }.getOrDefault(lastPos)
+            if (pos != lastPos) {
+                lastPos = pos
+                progressedAt = now
+            } else if (p.isPlaying && now - progressedAt > WALLPAPER_POSITION_STALL_MS) {
+                android.util.Log.w("LiteTV", "wallpaper frozen at $pos; restarting")
+                runCatching { p.seekToDefaultPosition() }
+                runCatching { p.prepare() }
+                runCatching { p.play() }
+                progressedAt = now
+            }
         }
-        incomingAlpha.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(WALLPAPER_CROSSFADE_MS, easing = FastOutSlowInEasing),
+    }
+
+    // Rotation timer: every 4 minutes, only while the launcher is on screen.
+    LaunchedEffect(rotationTick, resumed, loop, playlist) {
+        if (!resumed || loop || playlist.size <= 1) return@LaunchedEffect
+        delay(WALLPAPER_ROTATE_MS)
+        rotationTick++
+    }
+
+    // The transition itself — same player, no second decoder, no gradient.
+    LaunchedEffect(rotationTick) {
+        if (rotationTick == 0) return@LaunchedEffect
+        val p = player ?: return@LaunchedEffect
+        if (playlist.size <= 1) return@LaunchedEffect
+        // 1. dim the running clip (900 ms, cubic-bezier 0.4 / 0 / 0.2 / 1)
+        dim.animateTo(
+            targetValue = 0.92f,
+            animationSpec = tween(WALLPAPER_DIM_IN_MS, easing = DimInEasing),
         )
-        // Fully opaque → only NOW retire the outgoing decoder.
-        visible = 1 - visible
-        incomingAlpha.snapTo(0f)
-        releaseWallpaperPlayer(current.player)
-        current.player = null
-        current.uri = null
-        current.firstFrame = false
-    }
-
-    // Automatic rotation: preload fires 5 s before the 4-minute mark, so the
-    // dissolve starts on time instead of waiting for a cold decoder.
-    LaunchedEffect(rotation, started, loop, uris) {
-        if (!started || loop || uris.size <= 1) return@LaunchedEffect
-        delay(WALLPAPER_PRELOAD_MS)
-        rotation++
-    }
-
-    // The static gradient stays opaque until the visible clip really has a frame
-    // on screen, then fades away — never the other way round.
-    val visibleLayer = layers[visible]
-    // Deliberately NOT keyed on `started`: going to the background must never
-    // bring the static gradient back over a frame that is already on screen.
-    LaunchedEffect(visible, visibleLayer.firstFrame) {
-        if (visibleLayer.firstFrame) coverAlpha.animateTo(0f, tween(1_100))
-    }
-
-    // Stall watchdog: a dead stream (or no network yet) must not sit on the cover
-    // forever — fall back to the gradient and let the caller retry.
-    LaunchedEffect(started, visible, visibleLayer.player, visibleLayer.firstFrame) {
-        if (!started || visibleLayer.firstFrame || visibleLayer.player == null) {
-            return@LaunchedEffect
+        // 2. swap the media item at the darkest point, on the same player
+        val next = (index + 1) % playlist.size
+        index = next
+        firstFrame = false
+        runCatching {
+            p.setMediaItem(androidx.media3.common.MediaItem.fromUri(playlist[next]))
+            p.prepare()
+            p.play()
         }
+        // 3. the reveal is driven by onRenderedFirstFrame (effect below)
+        var waited = 0L
+        while (!firstFrame && waited < WALLPAPER_READY_TIMEOUT_MS) {
+            delay(50)
+            if (resumed) waited += 50 // a paused app cannot render: don't burn the budget
+        }
+        if (!firstFrame) {
+            android.util.Log.w("LiteTV", "next clip never rendered: ${playlist[next]}")
+            dim.animateTo(0f, tween(400))
+            onError()
+        }
+    }
+
+    // Reveal: only once the new clip really has a frame on the panel.
+    LaunchedEffect(firstFrame) {
+        if (!firstFrame) return@LaunchedEffect
+        if (dim.value > 0.001f) {
+            dim.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(WALLPAPER_DIM_OUT_MS, easing = DimOutEasing),
+            )
+        }
+        // The static gradient is only ever visible before the session's first frame.
+        coverAlpha.animateTo(0f, tween(1_100))
+    }
+
+    // Stall watchdog for the very first frame (dead stream, no network at boot).
+    LaunchedEffect(player, firstFrame, playlist) {
+        if (player == null || firstFrame) return@LaunchedEffect
         delay(WALLPAPER_READY_TIMEOUT_MS)
-        if (started && !visibleLayer.firstFrame) {
-            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 10s)")
+        if (!firstFrame) {
+            android.util.Log.w("LiteTV", "wallpaper stalled (no frame in 12s)")
             onError()
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        layers.forEachIndexed { index, layer ->
-            if (layer.player == null) return@forEachIndexed
-            val alpha = if (index == visible) 1f else incomingAlpha.value
+        if (player != null) {
             androidx.compose.ui.viewinterop.AndroidView(
-                // The incoming clip must composite ABOVE the outgoing one, or the
-                // fade would happen underneath it. zIndex keeps that order without
-                // moving the layers between composition slots (which would recreate
-                // the view mid-crossfade).
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(if (index == visible) 0f else 1f)
-                    .graphicsLayer { this.alpha = alpha },
-                factory = { ctx ->
-                    if (crossfade) android.view.TextureView(ctx)
-                    else android.view.SurfaceView(ctx)
-                },
-                // Bind whichever player this layer currently owns. Re-runs when
-                // the player is rebuilt on return, and after a rotation.
+                modifier = Modifier.fillMaxSize(),
+                // SurfaceView = the decoder writes straight to the panel buffer
+                // (zero-copy). A TextureView would push every 4K frame through the
+                // GPU and is what made the TCL stutter.
+                factory = { ctx -> android.view.SurfaceView(ctx) },
                 update = { view ->
-                    val player = layer.player
-                    when (view) {
-                        is android.view.TextureView -> player?.setVideoTextureView(view)
-                        is android.view.SurfaceView -> player?.setVideoSurfaceView(view)
-                    }
+                    runCatching { player?.setVideoSurfaceView(view) }
                 },
             )
         }
-        // Static gradient cover: opaque until a real frame is on screen.
+        // Static gradient: opaque only until the first frame of the session.
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = coverAlpha.value }
                 .background(coverBrush)
+        )
+        // Rotation dim — the only layer between clips (never the gradient).
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { this.alpha = dim.value }
+                .background(Color.Black)
         )
     }
 }

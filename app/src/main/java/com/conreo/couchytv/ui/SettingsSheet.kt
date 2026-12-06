@@ -473,33 +473,26 @@ private fun DisplayScreen(
         // so there is nothing to choose here.
         SectionLabel(stringResource(R.string.section_size))
         val f = initialFocus()
-        run {
-            val labels = listOf(stringResource(R.string.scale_auto), "75%", "90%", "100%", "115%", "130%")
-            val idx = config.uiScale.coerceIn(0, labels.size - 1)
-            SelectorRow(
-                modifier = Modifier.focusRequester(f),
-                label = stringResource(R.string.ui_scale),
-                value = labels[idx],
-                description = if (idx == 0) stringResource(R.string.ui_scale_auto_sub) else null,
-                steps = labels.size,
-                current = idx,
-                onSelect = { v -> update { it.copy(uiScale = v) } },
-            )
-        }
+        // UI scale is locked at 75 % (ConfigStore), so it is not offered here.
         SelectorRow(
+            modifier = Modifier.focusRequester(f),
             label = stringResource(R.string.roundness),
             value = listOf(stringResource(R.string.size_xs), stringResource(R.string.size_s), stringResource(R.string.size_n), stringResource(R.string.size_l), stringResource(R.string.size_xl))[config.cornerRadius.coerceIn(0, 4)],
             steps = 5,
             current = config.cornerRadius.coerceIn(0, 4),
             onSelect = { v -> update { it.copy(cornerRadius = v) } },
         )
-        SelectorRow(
-            label = stringResource(R.string.icon_size),
-            value = listOf(stringResource(R.string.size_xs), stringResource(R.string.size_s), stringResource(R.string.size_n), stringResource(R.string.size_l), stringResource(R.string.size_xl))[config.iconScale.coerceIn(0, 4)],
-            steps = 5,
-            current = config.iconScale.coerceIn(0, 4),
-            onSelect = { v -> update { it.copy(iconScale = v) } },
-        )
+        // 50 %..130 % in 5 % steps: 17 positions, no more XS/S/M/L jumps.
+        run {
+            val pct = config.iconPercent.coerceIn(50, 130)
+            SelectorRow(
+                label = stringResource(R.string.icon_size),
+                value = "$pct%",
+                steps = 17,
+                current = (pct - 50) / 5,
+                onSelect = { v -> update { it.copy(iconPercent = 50 + v * 5) } },
+            )
+        }
         SelectorRow(
             label = stringResource(R.string.spacing),
             value = listOf(stringResource(R.string.size_xs), stringResource(R.string.size_s), stringResource(R.string.size_n), stringResource(R.string.size_l), stringResource(R.string.size_xl))[config.spacing.coerceIn(0, 4)],
