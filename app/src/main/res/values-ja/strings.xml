@@ -21,7 +21,6 @@
     <string name="off">オフ</string>
     <string name="minutes_short">%1$d分</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">ネットワーク</string>
     <string name="cd_settings">設定</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">非表示時は、最上段から上キーで表示（MENUでも設定を開けます）</string>
     <string name="clock_24h">24時間表示</string>
     <string name="date_label">日付</string>
-    <string name="show_vpn_button">VPNボタンを表示</string>
-    <string name="vpn_opens">VPNボタンで開く</string>
-    <string name="vpn_system">システムVPN設定</string>
-    <string name="vpn_dialog_title">VPNボタンで開く…</string>
 
     <string name="about_version">バージョン 1.0</string>
     <string name="about_desc">Android TVおよびGoogle TV向けの軽量シングルスクリーンランチャー。\n\n広告なし · トラッキングなし · バックグラウンドサービスなし。ネットワークは内蔵空撮壁紙のストリーミングにのみ使用。すべての設定はこのデバイス上の単一のローカルファイルに保存されます。</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">このデバイスはホームアプリの選択を許可しています。下のボタンを押し、システムダイアログでCouchy Launcherを選択して確認してください（「常時」を選択してください）。</string>
     <string name="wizard_set_default">デフォルトランチャーに設定</string>
     <string name="wizard_no_dialog_hint">ダイアログが表示されない場合：Android設定 &gt; アプリ &gt; デフォルトアプリ &gt; ホームアプリ &gt; Couchy Launcher。またはホームボタンを押すだけ — Androidがどのランチャーを使うか尋ねます。</string>
-    <string name="wizard_vpn_title">VPNボタン</string>
-    <string name="wizard_vpn_body">VPNアプリを使用している場合は選択してください — ステータスバーのVPNボタンがそれを開きます。スキップするとVPNボタンは非表示のままです（後で設定 › ステータスバーで有効化できます）。</string>
-    <string name="wizard_vpn_none">このデバイスにVPNアプリは検出されませんでした。</string>
-    <string name="wizard_vpn_skip">スキップ — VPNボタンを非表示</string>
     <string name="wizard_done_title">準備完了</string>
     <string name="wizard_tips">ヒント:\n• アプリ上でOK長押しでオプション — 移動、非表示、アプリ情報、強制停止、アンインストール\n• 最上段から上キーでVPN、ネットワーク、時計、設定にアクセス\n• 歯車アイコンでランチャー設定を開く：壁紙、セクション、表示など</string>
     <string name="wizard_rerun_note">このウィザードは設定 &gt; についてからいつでも再実行できます。</string>

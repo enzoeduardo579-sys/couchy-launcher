@@ -21,7 +21,6 @@
     <string name="off">Spento</string>
     <string name="minutes_short">%1$d min</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Rete</string>
     <string name="cd_settings">Impostazioni</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Quando nascosta, premi Su dalla prima riga per mostrarla (MENU apre anche le impostazioni)</string>
     <string name="clock_24h">Orologio 24h</string>
     <string name="date_label">Data</string>
-    <string name="show_vpn_button">Mostra pulsante VPN</string>
-    <string name="vpn_opens">Il pulsante VPN apre</string>
-    <string name="vpn_system">Impostazioni VPN di sistema</string>
-    <string name="vpn_dialog_title">Il pulsante VPN apre…</string>
 
     <string name="about_version">Versione 1.0</string>
     <string name="about_desc">Un launcher leggero a schermo singolo per Android TV e Google TV.\n\nNessuna pubblicità · nessun tracciamento · nessun servizio in background. La rete è usata solo per lo streaming degli sfondi aerei integrati. Tutte le tue impostazioni risiedono in un singolo file locale su questo dispositivo.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Questo dispositivo consente di scegliere un\'app Home. Premi il pulsante qui sotto, scegli Couchy Launcher nel dialogo di sistema e conferma (scegli \"Sempre\" se richiesto).</string>
     <string name="wizard_set_default">Imposta come launcher predefinito</string>
     <string name="wizard_no_dialog_hint">Se non appare alcun dialogo: Impostazioni Android &gt; App &gt; App predefinite &gt; App Home &gt; Couchy Launcher. Oppure premi semplicemente il tasto Home — Android chiederà quale launcher usare.</string>
-    <string name="wizard_vpn_title">Pulsante VPN</string>
-    <string name="wizard_vpn_body">Se usi un\'app VPN, sceglila — il pulsante VPN nella barra di stato la aprirà. Salta e il pulsante VPN rimane nascosto (puoi attivarlo dopo in Impostazioni › Barra di stato).</string>
-    <string name="wizard_vpn_none">Nessuna app VPN rilevata su questo dispositivo.</string>
-    <string name="wizard_vpn_skip">Salta — nascondi pulsante VPN</string>
     <string name="wizard_done_title">Tutto pronto</string>
     <string name="wizard_tips">Suggerimenti:\n• Tieni premuto OK su qualsiasi app per le opzioni — sposta, nascondi, info app, forza arresto, disinstalla\n• Premi Su dalla prima riga per accedere a VPN, rete, orologio e impostazioni\n• L\'ingranaggio apre le impostazioni del launcher: sfondo, sezioni, schermo e altro</string>
     <string name="wizard_rerun_note">Puoi eseguire di nuovo questa procedura guidata in qualsiasi momento da Impostazioni &gt; Informazioni.</string>

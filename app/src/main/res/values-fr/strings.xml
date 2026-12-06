@@ -25,7 +25,6 @@
     <string name="minutes_short">%1$d min</string>
 
     <!-- Barre d'état -->
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Réseau</string>
     <string name="cd_settings">Paramètres</string>
 
@@ -145,10 +144,6 @@
     <string name="show_statusbar_sub">Une fois masquée, appuyez sur Haut depuis la première rangée pour la révéler (MENU ouvre aussi les paramètres)</string>
     <string name="clock_24h">Horloge 24 h</string>
     <string name="date_label">Date</string>
-    <string name="show_vpn_button">Afficher le bouton VPN</string>
-    <string name="vpn_opens">Le bouton VPN ouvre</string>
-    <string name="vpn_system">Paramètres VPN système</string>
-    <string name="vpn_dialog_title">Le bouton VPN ouvre…</string>
 
     <!-- Paramètres : à propos -->
     <string name="about_version">Version 1.0</string>
@@ -176,10 +171,6 @@
     <string name="wizard_aosp_body">Cet appareil permet de choisir l\'appli d\'accueil. Appuyez sur le bouton ci-dessous, choisissez Couchy Launcher dans le dialogue système et confirmez (choisissez « Toujours » si demandé).</string>
     <string name="wizard_set_default">Définir comme launcher par défaut</string>
     <string name="wizard_no_dialog_hint">Si aucun dialogue n\'apparaît : Paramètres Android &gt; Applis &gt; Applis par défaut &gt; Appli d\'accueil &gt; Couchy Launcher. Ou appuyez simplement sur Accueil — Android demandera quel launcher utiliser.</string>
-    <string name="wizard_vpn_title">Bouton VPN</string>
-    <string name="wizard_vpn_body">Si vous utilisez une appli VPN, choisissez-la — le bouton VPN de la barre d\'état l\'ouvrira. Passez et le bouton VPN reste masqué (activable plus tard dans Paramètres › Barre d\'état).</string>
-    <string name="wizard_vpn_none">Aucune appli VPN détectée sur cet appareil.</string>
-    <string name="wizard_vpn_skip">Passer — masquer le bouton VPN</string>
     <string name="wizard_done_title">Tout est prêt</string>
     <string name="wizard_tips">Astuces :\n• Maintenez OK sur une appli pour les options — déplacer, masquer, infos, forcer l\'arrêt, désinstaller\n• Appuyez sur Haut depuis la première rangée pour atteindre VPN, réseau, horloge et paramètres\n• L\'engrenage ouvre les paramètres du launcher : fond d\'écran, sections, affichage et plus</string>
     <string name="wizard_rerun_note">Vous pouvez relancer cet assistant à tout moment via Paramètres &gt; À propos.</string>

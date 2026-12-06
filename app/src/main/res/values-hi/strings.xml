@@ -21,7 +21,6 @@
     <string name="off">बंद</string>
     <string name="minutes_short">%1$d मिनट</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">नेटवर्क</string>
     <string name="cd_settings">सेटिंग्स</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">छिपा होने पर, दिखाने के लिए ऊपरी पंक्ति से ऊपर दबाएँ (MENU भी सेटिंग्स खोलता है)</string>
     <string name="clock_24h">24-घंटे की घड़ी</string>
     <string name="date_label">दिनांक</string>
-    <string name="show_vpn_button">VPN बटन दिखाएँ</string>
-    <string name="vpn_opens">VPN बटन खोलता है</string>
-    <string name="vpn_system">सिस्टम VPN सेटिंग्स</string>
-    <string name="vpn_dialog_title">VPN बटन खोलता है…</string>
 
     <string name="about_version">संस्करण 1.0</string>
     <string name="about_desc">Android TV और Google TV के लिए एक हल्का, एकल-स्क्रीन लॉन्चर।\n\nकोई विज्ञापन नहीं · कोई ट्रैकिंग नहीं · कोई बैकग्राउंड सेवाएँ नहीं। नेटवर्क का उपयोग केवल अंतर्निहित हवाई वॉलपेपर स्ट्रीम करने के लिए किया जाता है। आपकी सभी सेटिंग्स इस डिवाइस पर एक स्थानीय फ़ाइल में रहती हैं।</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">यह डिवाइस होम ऐप चुनने की अनुमति देता है। नीचे दिए बटन को दबाएँ, सिस्टम डायलॉग में Couchy Launcher चुनें और पुष्टि करें (पूछे जाने पर \"हमेशा\" चुनें)।</string>
     <string name="wizard_set_default">डिफ़ॉल्ट लॉन्चर के रूप में सेट करें</string>
     <string name="wizard_no_dialog_hint">यदि कोई डायलॉग दिखाई नहीं देता: Android सेटिंग्स &gt; ऐप्स &gt; डिफ़ॉल्ट ऐप्स &gt; होम ऐप &gt; Couchy Launcher। या बस होम बटन दबाएँ — Android पूछेगा कि कौन सा लॉन्चर उपयोग करना है।</string>
-    <string name="wizard_vpn_title">VPN बटन</string>
-    <string name="wizard_vpn_body">यदि आप VPN ऐप का उपयोग करते हैं, तो इसे चुनें — स्टेटस बार में VPN बटन इसे खोलेगा। छोड़ें और VPN बटन छिपा रहेगा (आप इसे बाद में सेटिंग्स › स्टेटस बार से सक्षम कर सकते हैं)।</string>
-    <string name="wizard_vpn_none">इस डिवाइस पर कोई VPN ऐप नहीं पाया गया।</string>
-    <string name="wizard_vpn_skip">छोड़ें — VPN बटन छिपाएँ</string>
     <string name="wizard_done_title">सब तैयार है</string>
     <string name="wizard_tips">सुझाव:\n• विकल्पों के लिए किसी भी ऐप पर OK दबाकर रखें — स्थानांतरित करें, छिपाएँ, ऐप की जानकारी, बलपूर्वक रोकें, अनइंस्टॉल करें\n• VPN, नेटवर्क, घड़ी और सेटिंग्स तक पहुँचने के लिए ऊपरी पंक्ति से ऊपर दबाएँ\n• गियर आइकन लॉन्चर सेटिंग्स खोलता है: वॉलपेपर, अनुभाग, डिस्प्ले और अधिक</string>
     <string name="wizard_rerun_note">आप इस विज़ार्ड को कभी भी सेटिंग्स &gt; के बारे में से फिर से चला सकते हैं।</string>

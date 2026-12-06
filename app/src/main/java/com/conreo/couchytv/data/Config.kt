@@ -52,9 +52,6 @@ data class LauncherConfig(
     val setupDone: Boolean = false,
     // ----- status bar -----
     val showStatusBar: Boolean = true,
-    /** package of the app the VPN icon opens; empty = system VPN settings */
-    val vpnApp: String = "",
-    val showVpnButton: Boolean = true,
     /** index into DATE_FORMATS; 0 = no date shown */
     val dateFormat: Int = 0,
     // ----- display options -----

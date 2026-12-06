@@ -53,10 +53,9 @@ import java.net.NetworkInterface
  * First-launch wizard. Detects the device type and guides the user to set
  * Couchy as the default home — including certified Google TV devices, where
  * the system UI does not allow changing the home app and ADB is required.
- * [onVpnChosen] receives the picked VPN package, or null to hide the VPN icon.
  */
 @Composable
-fun SetupWizard(onDone: () -> Unit, onVpnChosen: (String?) -> Unit) {
+fun SetupWizard(onDone: () -> Unit) {
     val context = LocalContext.current
     var step by remember { mutableIntStateOf(0) }
     var gtvPage by remember { mutableIntStateOf(0) } // carousel page on the Google-TV step
@@ -189,31 +188,13 @@ fun SetupWizard(onDone: () -> Unit, onVpnChosen: (String?) -> Unit) {
                     }
                 }
                 2 -> {
-                    Title(stringResource(R.string.wizard_vpn_title))
-                    Body(stringResource(R.string.wizard_vpn_body))
-                    val vpns = remember { vpnApps(context) }
-                    if (vpns.isEmpty()) {
-                        Body(stringResource(R.string.wizard_vpn_none))
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            vpns.forEach { (pkg, label) ->
-                                Button(onClick = { onVpnChosen(pkg); step = 3 }) { Text(label) }
-                            }
-                        }
-                    }
-                    NavRow(
-                        backAction = { step = 1 },
-                        nextLabel = stringResource(R.string.wizard_vpn_skip),
-                    ) { onVpnChosen(null); step = 3 }
-                }
-                else -> {
                     Title(stringResource(R.string.wizard_done_title))
                     Body(
                         stringResource(R.string.wizard_tips) +
                             if (!isDefault) "\n\n" + stringResource(R.string.wizard_rerun_note) else ""
                     )
                     NavRow(
-                        backAction = { step = 2 },
+                        backAction = { step = 1 },
                         nextLabel = stringResource(R.string.wizard_start),
                     ) { onDone() }
                 }
@@ -323,17 +304,3 @@ private fun deviceIp(): String? = runCatching {
         .firstOrNull { !it.isLoopbackAddress && it is Inet4Address }
         ?.hostAddress
 }.getOrNull()
-
-/** Installed VPN apps = anything implementing android.net.VpnService. */
-private fun vpnApps(context: Context): List<Pair<String, String>> {
-    val pm = context.packageManager
-    return pm.queryIntentServices(Intent("android.net.VpnService"), 0)
-        .mapNotNull { ri ->
-            val si = ri.serviceInfo ?: return@mapNotNull null
-            if (si.packageName == context.packageName) return@mapNotNull null
-            val label = runCatching { ri.loadLabel(pm).toString() }.getOrNull() ?: si.packageName
-            si.packageName to label
-        }
-        .distinctBy { it.first }
-        .sortedBy { it.second.lowercase() }
-}

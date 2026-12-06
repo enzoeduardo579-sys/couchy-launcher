@@ -21,7 +21,6 @@
     <string name="off">Desligado</string>
     <string name="minutes_short">%1$d min</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Rede</string>
     <string name="cd_settings">Configurações</string>
 
@@ -62,7 +61,7 @@
     <string name="item_wallpaper">Papel de parede</string>
     <string name="item_wallpaper_sub">Cor estática ou foto, ou um vídeo ao vivo</string>
     <string name="item_statusbar">Barra de status</string>
-    <string name="item_statusbar_sub">Visibilidade, formato do relógio, app VPN</string>
+    <string name="item_statusbar_sub">Visibilidade e formato do relógio</string>
     <string name="item_about">Sobre</string>
 
     <string name="section_layout">Layout</string>
@@ -136,10 +135,6 @@
     <string name="show_statusbar_sub">Quando oculta, pressione Cima a partir da linha superior para revelar (MENU também abre configurações)</string>
     <string name="clock_24h">Relógio 24h</string>
     <string name="date_label">Data</string>
-    <string name="show_vpn_button">Mostrar botão VPN</string>
-    <string name="vpn_opens">Botão VPN abre</string>
-    <string name="vpn_system">Configurações de VPN do sistema</string>
-    <string name="vpn_dialog_title">Botão VPN abre…</string>
 
     <string name="about_version">Versão 1.0</string>
     <string name="about_desc">Um launcher leve de tela única para Android TV e Google TV.\n\nSem anúncios · sem rastreamento · sem serviços em segundo plano. A rede é usada apenas para transmitir os papéis de parede aéreos integrados. Todas as suas configurações vivem em um único arquivo local neste dispositivo.</string>
@@ -150,7 +145,7 @@
     <string name="rerun_wizard_sub">Configuração do launcher padrão e dicas iniciais</string>
 
     <string name="wizard_welcome_title">Bem-vindo ao Couchy Launcher</string>
-    <string name="wizard_welcome_body">Um launcher leve de tela única: seus apps agrupados por seção, seu próprio papel de parede e uma barra de status limpa com relógio, rede e VPN.</string>
+    <string name="wizard_welcome_body">Um launcher leve de tela única: seus apps agrupados por seção, seu próprio papel de parede e uma barra de status limpa com relógio e rede.</string>
     <string name="wizard_privacy_body">Aviso de privacidade — nada a conceder: o Couchy não solicita localização, microfone e não executa serviços em segundo plano. Tudo o que precisa foi concedido na instalação.</string>
     <string name="wizard_home_title">Definir como tela inicial</string>
     <string name="wizard_already_default">✓ Pronto — o Couchy já é seu launcher padrão neste dispositivo.</string>
@@ -165,12 +160,8 @@
     <string name="wizard_aosp_body">Este dispositivo permite escolher um app inicial. Pressione o botão abaixo, escolha Couchy Launcher no diálogo do sistema e confirme (escolha \"Sempre\" se perguntado).</string>
     <string name="wizard_set_default">Definir como launcher padrão</string>
     <string name="wizard_no_dialog_hint">Se nenhum diálogo aparecer: Configurações Android &gt; Apps &gt; Apps padrão &gt; App inicial &gt; Couchy Launcher. Ou simplesmente pressione o botão Início — o Android perguntará qual launcher usar.</string>
-    <string name="wizard_vpn_title">Botão VPN</string>
-    <string name="wizard_vpn_body">Se você usa um app VPN, escolha-o — o botão VPN na barra de status o abrirá. Pule e o botão VPN permanece oculto (você pode ativá-lo depois em Configurações › Barra de status).</string>
-    <string name="wizard_vpn_none">Nenhum app VPN detectado neste dispositivo.</string>
-    <string name="wizard_vpn_skip">Pular — ocultar botão VPN</string>
     <string name="wizard_done_title">Tudo pronto</string>
-    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da linha superior para acessar VPN, rede, relógio e configurações\n• A engrenagem abre as configurações do launcher: papel de parede, seções, tela e mais</string>
+    <string name="wizard_tips">Dicas:\n• Segure OK em qualquer app para opções — mover, ocultar, info do app, forçar parada, desinstalar\n• Pressione Cima a partir da linha superior para acessar rede, relógio e configurações\n• A engrenagem abre as configurações do launcher: papel de parede, seções, tela e mais</string>
     <string name="wizard_rerun_note">Você pode executar este assistente novamente a qualquer momento em Configurações &gt; Sobre.</string>
     <string name="wizard_start">Começar a usar o Couchy</string>
     <string name="wizard_no_chooser">Este dispositivo não possui seletor de tela inicial — use o método ADB mostrado acima</string>

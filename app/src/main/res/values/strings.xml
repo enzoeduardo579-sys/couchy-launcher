@@ -25,7 +25,6 @@
     <string name="minutes_short">%1$d min</string>
 
     <!-- Status bar -->
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Network</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_free_ram">Free memory now</string>
@@ -68,7 +67,7 @@
     <string name="item_wallpaper">Wallpaper</string>
     <string name="item_wallpaper_sub">Static color or photo, or a live video</string>
     <string name="item_statusbar">Status bar</string>
-    <string name="item_statusbar_sub">Visibility, clock format, VPN app</string>
+    <string name="item_statusbar_sub">Visibility and clock format</string>
     <string name="item_language">Language</string>
     <string name="item_language_sub">Interface language</string>
     <string name="lang_system">System default</string>
@@ -156,10 +155,6 @@
     <string name="show_statusbar_sub">When hidden, press Up from the top row to reveal it (MENU also opens settings)</string>
     <string name="clock_24h">24-hour clock</string>
     <string name="date_label">Date</string>
-    <string name="show_vpn_button">Show VPN button</string>
-    <string name="vpn_opens">VPN button opens</string>
-    <string name="vpn_system">System VPN settings</string>
-    <string name="vpn_dialog_title">VPN button opens…</string>
 
     <!-- Settings: about -->
     <string name="about_version">Version 1.0</string>
@@ -175,7 +170,7 @@
 
     <!-- Setup wizard -->
     <string name="wizard_welcome_title">Welcome to Couchy Launcher</string>
-    <string name="wizard_welcome_body">A lightweight, one-screen launcher: your apps grouped by section, your own wallpaper, and a clean status row with clock, network and VPN.</string>
+    <string name="wizard_welcome_body">A lightweight, one-screen launcher: your apps grouped by section, your own wallpaper, and a clean status row with clock and network.</string>
     <string name="wizard_privacy_body">Privacy note — nothing to grant: Couchy requests no location, no microphone, and runs no background services. Everything it needs was granted at install.</string>
     <string name="wizard_home_title">Set as your home screen</string>
     <string name="wizard_already_default">✓ Done — Couchy is already your default launcher on this device.</string>
@@ -190,12 +185,8 @@
     <string name="wizard_aosp_body">This device allows choosing a home app. Press the button below, pick Couchy Launcher in the system dialog and confirm (choose "Always" if asked).</string>
     <string name="wizard_set_default">Set as default launcher</string>
     <string name="wizard_no_dialog_hint">If no dialog appears: Android settings &gt; Apps &gt; Default apps &gt; Home app &gt; Couchy Launcher. Or simply press the Home button — Android will ask which launcher to use.</string>
-    <string name="wizard_vpn_title">VPN button</string>
-    <string name="wizard_vpn_body">If you use a VPN app, pick it — the VPN button in the status bar will open it. Skip and the VPN button stays hidden (you can enable it later in Settings › Status bar).</string>
-    <string name="wizard_vpn_none">No VPN app detected on this device.</string>
-    <string name="wizard_vpn_skip">Skip — hide VPN button</string>
     <string name="wizard_done_title">You\'re all set</string>
-    <string name="wizard_tips">Tips:\n• Hold OK on any app for options — move, hide, app info, force stop, uninstall\n• Press Up from the top row to reach VPN, network, clock and settings\n• The gear opens launcher settings: wallpaper, sections, display and more</string>
+    <string name="wizard_tips">Tips:\n• Hold OK on any app for options — move, hide, app info, force stop, uninstall\n• Press Up from the top row to reach network, clock and settings\n• The gear opens launcher settings: wallpaper, sections, display and more</string>
     <string name="wizard_rerun_note">You can rerun this wizard anytime from Settings &gt; About.</string>
     <string name="wizard_start">Start using Couchy</string>
     <string name="wizard_no_chooser">This device has no home chooser — use the ADB method shown</string>

@@ -21,7 +21,6 @@
     <string name="off">إيقاف</string>
     <string name="minutes_short">%1$d د</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">الشبكة</string>
     <string name="cd_settings">الإعدادات</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">عند الإخفاء، اضغط أعلى من الصف العلوي لإظهاره (MENU يفتح الإعدادات أيضًا)</string>
     <string name="clock_24h">ساعة 24 ساعة</string>
     <string name="date_label">التاريخ</string>
-    <string name="show_vpn_button">إظهار زر VPN</string>
-    <string name="vpn_opens">زر VPN يفتح</string>
-    <string name="vpn_system">إعدادات VPN النظام</string>
-    <string name="vpn_dialog_title">زر VPN يفتح…</string>
 
     <string name="about_version">الإصدار 1.0</string>
     <string name="about_desc">مشغّل خفيف بشاشة واحدة لأجهزة Android TV و Google TV.\n\nبدون إعلانات · بدون تتبع · بدون خدمات خلفية. يُستخدم الاتصال بالشبكة فقط لبث الخلفيات الجوية المدمجة. جميع إعداداتك تعيش في ملف محلي واحد على هذا الجهاز.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">يسمح هذا الجهاز باختيار تطبيق الشاشة الرئيسية. اضغط الزر أدناه، اختر Couchy Launcher في حوار النظام وأكد (اختر \"دائمًا\" إذا طُلب منك).</string>
     <string name="wizard_set_default">تعيين كمشغّل افتراضي</string>
     <string name="wizard_no_dialog_hint">إذا لم يظهر حوار: إعدادات Android &gt; التطبيقات &gt; التطبيقات الافتراضية &gt; تطبيق الشاشة الرئيسية &gt; Couchy Launcher. أو ببساطة اضغط زر الشاشة الرئيسية — سيسأل Android أي مشغّل تريد استخدامه.</string>
-    <string name="wizard_vpn_title">زر VPN</string>
-    <string name="wizard_vpn_body">إذا كنت تستخدم تطبيق VPN، اختره — سيفتحه زر VPN في شريط الحالة. تخطي وسيبقى زر VPN مخفيًا (يمكنك تمكينه لاحقًا من الإعدادات › شريط الحالة).</string>
-    <string name="wizard_vpn_none">لم يتم اكتشاف أي تطبيق VPN على هذا الجهاز.</string>
-    <string name="wizard_vpn_skip">تخطي — إخفاء زر VPN</string>
     <string name="wizard_done_title">كل شيء جاهز</string>
     <string name="wizard_tips">نصائح:\n• اضغط مطولاً على OK على أي تطبيق للخيارات — نقل، إخفاء، معلومات التطبيق، إيقاف إجباري، إلغاء التثبيت\n• اضغط أعلى من الصف العلوي للوصول إلى VPN والشبكة والساعة والإعدادات\n• الترس يفتح إعدادات المشغّل: الخلفية، الأقسام، العرض والمزيد</string>
     <string name="wizard_rerun_note">يمكنك إعادة تشغيل هذا المعالج في أي وقت من الإعدادات &gt; حول.</string>

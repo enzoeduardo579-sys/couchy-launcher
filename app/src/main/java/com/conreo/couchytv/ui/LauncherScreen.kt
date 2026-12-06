@@ -258,15 +258,6 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
                     onDone = {
                         scope.launch { store.update { it.copy(setupDone = true) } }
                     },
-                    onVpnChosen = { pkg ->
-                        scope.launch {
-                            store.update {
-                                // Picked an app → VPN button opens it; skipped → hide it.
-                                if (pkg == null) it.copy(showVpnButton = false, vpnApp = "")
-                                else it.copy(showVpnButton = true, vpnApp = pkg)
-                            }
-                        }
-                    },
                 )
             }
         }

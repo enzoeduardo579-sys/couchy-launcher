@@ -21,7 +21,6 @@
     <string name="off">ปิด</string>
     <string name="minutes_short">%1$d นาที</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">เครือข่าย</string>
     <string name="cd_settings">การตั้งค่า</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">เมื่อซ่อนอยู่ กดขึ้นจากแถวบนสุดเพื่อแสดง (MENU ยังเปิดการตั้งค่าด้วย)</string>
     <string name="clock_24h">นาฬิกา 24 ชม.</string>
     <string name="date_label">วันที่</string>
-    <string name="show_vpn_button">แสดงปุ่ม VPN</string>
-    <string name="vpn_opens">ปุ่ม VPN เปิด</string>
-    <string name="vpn_system">การตั้งค่า VPN ของระบบ</string>
-    <string name="vpn_dialog_title">ปุ่ม VPN เปิด…</string>
 
     <string name="about_version">เวอร์ชัน 1.0</string>
     <string name="about_desc">ลอนเชอร์หน้าจอเดียวที่เบาสำหรับ Android TV และ Google TV\n\nไม่มีโฆษณา · ไม่มีการติดตาม · ไม่มีบริการพื้นหลัง ใช้เครือข่ายเพื่อสตรีมวอลเปเปอร์ทางอากาศในตัวเท่านั้น การตั้งค่าทั้งหมดของคุณอยู่ในไฟล์ในเครื่องเดียวบนอุปกรณ์นี้</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">อุปกรณ์นี้อนุญาตให้เลือกแอปหลักได้ กดปุ่มด้านล่าง เลือก Couchy Launcher ในไดอะล็อกระบบและยืนยัน (เลือก \"เสมอ\" หากถาม)</string>
     <string name="wizard_set_default">ตั้งเป็นลอนเชอร์เริ่มต้น</string>
     <string name="wizard_no_dialog_hint">หากไม่มีไดอะล็อกปรากฏ: การตั้งค่า Android &gt; แอป &gt; แอปเริ่มต้น &gt; แอปหลัก &gt; Couchy Launcher หรือเพียงกดปุ่มโฮม — Android จะถามว่าจะใช้ลอนเชอร์ใด</string>
-    <string name="wizard_vpn_title">ปุ่ม VPN</string>
-    <string name="wizard_vpn_body">หากคุณใช้แอป VPN เลือกมัน — ปุ่ม VPN ในแถบสถานะจะเปิดมัน ข้ามแล้วปุ่ม VPN จะยังคงซ่อนอยู่ (คุณสามารถเปิดใช้ในภายหลังได้ที่การตั้งค่า › แถบสถานะ)</string>
-    <string name="wizard_vpn_none">ไม่พบแอป VPN บนอุปกรณ์นี้</string>
-    <string name="wizard_vpn_skip">ข้าม — ซ่อนปุ่ม VPN</string>
     <string name="wizard_done_title">ทุกอย่างพร้อมแล้ว</string>
     <string name="wizard_tips">เคล็ดลับ:\n• กด OK ค้างบนแอปใดก็ได้เพื่อดูตัวเลือก — ย้าย ซ่อน ข้อมูลแอป บังคับหยุด ถอนการติดตั้ง\n• กดขึ้นจากแถวบนสุดเพื่อเข้าถึง VPN เครือข่าย นาฬิกา และการตั้งค่า\n• ไอคอนเฟืองเปิดการตั้งค่าลอนเชอร์: วอลเปเปอร์ หมวดหมู่ การแสดงผล และอื่นๆ</string>
     <string name="wizard_rerun_note">คุณสามารถเรียกใช้ตัวช่วยนี้ใหม่ได้ทุกเมื่อจากการตั้งค่า &gt; เกี่ยวกับ</string>

@@ -21,7 +21,6 @@
     <string name="off">Tắt</string>
     <string name="minutes_short">%1$d phút</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Mạng</string>
     <string name="cd_settings">Cài đặt</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Khi ẩn, nhấn Lên từ hàng trên cùng để hiện (MENU cũng mở cài đặt)</string>
     <string name="clock_24h">Đồng hồ 24h</string>
     <string name="date_label">Ngày</string>
-    <string name="show_vpn_button">Hiện nút VPN</string>
-    <string name="vpn_opens">Nút VPN mở</string>
-    <string name="vpn_system">Cài đặt VPN hệ thống</string>
-    <string name="vpn_dialog_title">Nút VPN mở…</string>
 
     <string name="about_version">Phiên bản 1.0</string>
     <string name="about_desc">Launcher một màn hình nhẹ cho Android TV và Google TV.\n\nKhông quảng cáo · không theo dõi · không dịch vụ nền. Mạng chỉ được dùng để phát hình nền trên không tích hợp. Tất cả cài đặt của bạn nằm trong một tệp cục bộ trên thiết bị này.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Thiết bị này cho phép chọn ứng dụng màn hình chính. Nhấn nút bên dưới, chọn Couchy Launcher trong hộp thoại hệ thống và xác nhận (chọn \"Luôn luôn\" nếu được hỏi).</string>
     <string name="wizard_set_default">Đặt làm launcher mặc định</string>
     <string name="wizard_no_dialog_hint">Nếu không có hộp thoại xuất hiện: Cài đặt Android &gt; Ứng dụng &gt; Ứng dụng mặc định &gt; Ứng dụng màn hình chính &gt; Couchy Launcher. Hoặc chỉ cần nhấn nút Home — Android sẽ hỏi dùng launcher nào.</string>
-    <string name="wizard_vpn_title">Nút VPN</string>
-    <string name="wizard_vpn_body">Nếu bạn dùng ứng dụng VPN, hãy chọn nó — nút VPN trên thanh trạng thái sẽ mở nó. Bỏ qua và nút VPN vẫn bị ẩn (bạn có thể bật sau trong Cài đặt › Thanh trạng thái).</string>
-    <string name="wizard_vpn_none">Không phát hiện ứng dụng VPN nào trên thiết bị này.</string>
-    <string name="wizard_vpn_skip">Bỏ qua — ẩn nút VPN</string>
     <string name="wizard_done_title">Tất cả đã sẵn sàng</string>
     <string name="wizard_tips">Mẹo:\n• Giữ OK trên ứng dụng bất kỳ để xem tùy chọn — di chuyển, ẩn, thông tin ứng dụng, buộc dừng, gỡ cài đặt\n• Nhấn Lên từ hàng trên cùng để truy cập VPN, mạng, đồng hồ và cài đặt\n• Biểu tượng bánh răng mở cài đặt launcher: hình nền, mục, hiển thị và hơn thế nữa</string>
     <string name="wizard_rerun_note">Bạn có thể chạy lại trình hướng dẫn này bất cứ lúc nào từ Cài đặt &gt; Thông tin.</string>

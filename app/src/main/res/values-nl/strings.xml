@@ -21,7 +21,6 @@
     <string name="off">Uit</string>
     <string name="minutes_short">%1$d min</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Netwerk</string>
     <string name="cd_settings">Instellingen</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Indien verborgen, druk Omhoog vanaf de bovenste rij om te tonen (MENU opent ook instellingen)</string>
     <string name="clock_24h">24-uursklok</string>
     <string name="date_label">Datum</string>
-    <string name="show_vpn_button">Toon VPN-knop</string>
-    <string name="vpn_opens">VPN-knop opent</string>
-    <string name="vpn_system">Systeem VPN-instellingen</string>
-    <string name="vpn_dialog_title">VPN-knop opent…</string>
 
     <string name="about_version">Versie 1.0</string>
     <string name="about_desc">Een lichte, enkel-scherm launcher voor Android TV en Google TV.\n\nGeen advertenties · geen tracking · geen achtergrondservices. Netwerktoegang wordt alleen gebruikt om de ingebouwde luchtachtergronden te streamen. Al je instellingen staan in één lokaal bestand op dit apparaat.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Dit apparaat staat het kiezen van een home-app toe. Druk op de knop hieronder, kies Couchy Launcher in het systeemdialoog en bevestig (kies \"Altijd\" indien gevraagd).</string>
     <string name="wizard_set_default">Instellen als standaardlauncher</string>
     <string name="wizard_no_dialog_hint">Als er geen dialoog verschijnt: Android-instellingen &gt; Apps &gt; Standaardapps &gt; Home-app &gt; Couchy Launcher. Of druk gewoon op de Home-knop — Android zal vragen welke launcher te gebruiken.</string>
-    <string name="wizard_vpn_title">VPN-knop</string>
-    <string name="wizard_vpn_body">Als je een VPN-app gebruikt, kies deze dan — de VPN-knop in de statusbalk zal hem openen. Sla over en de VPN-knop blijft verborgen (je kunt hem later inschakelen in Instellingen › Statusbalk).</string>
-    <string name="wizard_vpn_none">Geen VPN-app gedetecteerd op dit apparaat.</string>
-    <string name="wizard_vpn_skip">Overslaan — VPN-knop verbergen</string>
     <string name="wizard_done_title">Helemaal klaar</string>
     <string name="wizard_tips">Tips:\n• Houd OK ingedrukt op een app voor opties — verplaatsen, verbergen, app-info, geforceerd stoppen, verwijderen\n• Druk Omhoog vanaf de bovenste rij om VPN, netwerk, klok en instellingen te bereiken\n• Het tandwiel opent de launcher-instellingen: achtergrond, secties, weergave en meer</string>
     <string name="wizard_rerun_note">Je kunt deze wizard op elk moment opnieuw uitvoeren via Instellingen &gt; Over.</string>

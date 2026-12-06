@@ -25,7 +25,6 @@
     <string name="minutes_short">%1$d 分钟</string>
 
     <!-- 状态栏 -->
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">网络</string>
     <string name="cd_settings">设置</string>
 
@@ -139,10 +138,6 @@
     <string name="show_statusbar_sub">隐藏后，从顶行按上键可显示（MENU 也可打开设置）</string>
     <string name="clock_24h">24 小时制</string>
     <string name="date_label">日期</string>
-    <string name="show_vpn_button">显示 VPN 按钮</string>
-    <string name="vpn_opens">VPN 按钮打开</string>
-    <string name="vpn_system">系统 VPN 设置</string>
-    <string name="vpn_dialog_title">VPN 按钮打开…</string>
 
     <!-- 设置：关于 -->
     <string name="about_version">版本 1.0</string>
@@ -170,10 +165,6 @@
     <string name="wizard_aosp_body">此设备允许选择主页应用。按下下方按钮，在系统对话框中选择 Couchy 启动器并确认（如果询问，选择「始终」）。</string>
     <string name="wizard_set_default">设为默认启动器</string>
     <string name="wizard_no_dialog_hint">如果没有对话框出现：Android 设置 &gt; 应用 &gt; 默认应用 &gt; 主页应用 &gt; Couchy 启动器。或者直接按主页按钮 — Android 会询问使用哪个启动器。</string>
-    <string name="wizard_vpn_title">VPN 按钮</string>
-    <string name="wizard_vpn_body">如果使用 VPN 应用，请选择它 — 状态栏中的 VPN 按钮将打开它。跳过则 VPN 按钮保持隐藏（稍后可在设置 › 状态栏中启用）。</string>
-    <string name="wizard_vpn_none">此设备上未检测到 VPN 应用。</string>
-    <string name="wizard_vpn_skip">跳过 — 隐藏 VPN 按钮</string>
     <string name="wizard_done_title">一切就绪</string>
     <string name="wizard_tips">提示：\n• 在任何应用上长按 OK 查看选项 — 移动、隐藏、应用信息、强制停止、卸载\n• 从顶行按上键访问 VPN、网络、时钟和设置\n• 齿轮图标打开启动器设置：壁纸、分类、显示等</string>
     <string name="wizard_rerun_note">您可以随时从设置 &gt; 关于重新运行此向导。</string>

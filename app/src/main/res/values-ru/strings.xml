@@ -21,7 +21,6 @@
     <string name="off">Выкл</string>
     <string name="minutes_short">%1$d мин</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Сеть</string>
     <string name="cd_settings">Настройки</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Когда скрыта, нажмите Вверх из верхнего ряда, чтобы показать (MENU также открывает настройки)</string>
     <string name="clock_24h">24-часовой формат</string>
     <string name="date_label">Дата</string>
-    <string name="show_vpn_button">Показать кнопку VPN</string>
-    <string name="vpn_opens">Кнопка VPN открывает</string>
-    <string name="vpn_system">Системные настройки VPN</string>
-    <string name="vpn_dialog_title">Кнопка VPN открывает…</string>
 
     <string name="about_version">Версия 1.0</string>
     <string name="about_desc">Лёгкий одноэкранный лаунчер для Android TV и Google TV.\n\nБез рекламы · без отслеживания · без фоновых служб. Сеть используется только для трансляции встроенных аэрообоев. Все ваши настройки хранятся в одном локальном файле на этом устройстве.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Это устройство позволяет выбрать домашнее приложение. Нажмите кнопку ниже, выберите Couchy Launcher в системном диалоге и подтвердите (выберите «Всегда», если спросят).</string>
     <string name="wizard_set_default">Установить лаунчером по умолчанию</string>
     <string name="wizard_no_dialog_hint">Если диалог не появляется: Настройки Android &gt; Приложения &gt; Приложения по умолчанию &gt; Домашнее приложение &gt; Couchy Launcher. Или просто нажмите кнопку «Домой» — Android спросит, какой лаунчер использовать.</string>
-    <string name="wizard_vpn_title">Кнопка VPN</string>
-    <string name="wizard_vpn_body">Если вы используете VPN-приложение, выберите его — кнопка VPN в строке состояния будет открывать его. Пропустите, и кнопка VPN останется скрытой (можно включить позже в Настройки › Строка состояния).</string>
-    <string name="wizard_vpn_none">VPN-приложений на этом устройстве не обнаружено.</string>
-    <string name="wizard_vpn_skip">Пропустить — скрыть кнопку VPN</string>
     <string name="wizard_done_title">Всё готово</string>
     <string name="wizard_tips">Советы:\n• Удерживайте OK на любом приложении для опций — переместить, скрыть, о приложении, остановить, удалить\n• Нажмите Вверх из верхнего ряда для доступа к VPN, сети, часам и настройкам\n• Шестерёнка открывает настройки лаунчера: обои, разделы, экран и другое</string>
     <string name="wizard_rerun_note">Вы можете перезапустить этот мастер в любое время через Настройки &gt; О программе.</string>

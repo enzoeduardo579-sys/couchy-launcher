@@ -21,7 +21,6 @@
     <string name="off">Mati</string>
     <string name="minutes_short">%1$d mnt</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Jaringan</string>
     <string name="cd_settings">Pengaturan</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Saat tersembunyi, tekan Atas dari baris teratas untuk menampilkan (MENU juga membuka pengaturan)</string>
     <string name="clock_24h">Jam 24 jam</string>
     <string name="date_label">Tanggal</string>
-    <string name="show_vpn_button">Tampilkan tombol VPN</string>
-    <string name="vpn_opens">Tombol VPN membuka</string>
-    <string name="vpn_system">Pengaturan VPN sistem</string>
-    <string name="vpn_dialog_title">Tombol VPN membuka…</string>
 
     <string name="about_version">Versi 1.0</string>
     <string name="about_desc">Launcher ringan satu layar untuk Android TV dan Google TV.\n\nTanpa iklan · tanpa pelacakan · tanpa layanan latar belakang. Jaringan hanya digunakan untuk streaming wallpaper udara bawaan. Semua pengaturan Anda disimpan dalam satu file lokal di perangkat ini.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Perangkat ini mengizinkan pemilihan aplikasi utama. Tekan tombol di bawah, pilih Couchy Launcher di dialog sistem dan konfirmasi (pilih \"Selalu\" jika diminta).</string>
     <string name="wizard_set_default">Atur sebagai launcher default</string>
     <string name="wizard_no_dialog_hint">Jika tidak ada dialog muncul: Pengaturan Android &gt; Aplikasi &gt; Aplikasi default &gt; Aplikasi utama &gt; Couchy Launcher. Atau cukup tekan tombol Home — Android akan menanyakan launcher mana yang akan digunakan.</string>
-    <string name="wizard_vpn_title">Tombol VPN</string>
-    <string name="wizard_vpn_body">Jika Anda menggunakan aplikasi VPN, pilih — tombol VPN di status bar akan membukanya. Lewati dan tombol VPN tetap tersembunyi (Anda dapat mengaktifkannya nanti di Pengaturan › Status bar).</string>
-    <string name="wizard_vpn_none">Tidak ada aplikasi VPN terdeteksi di perangkat ini.</string>
-    <string name="wizard_vpn_skip">Lewati — sembunyikan tombol VPN</string>
     <string name="wizard_done_title">Semua siap</string>
     <string name="wizard_tips">Tips:\n• Tahan OK pada aplikasi apa pun untuk opsi — pindahkan, sembunyikan, info aplikasi, paksa berhenti, copot pemasangan\n• Tekan Atas dari baris teratas untuk mengakses VPN, jaringan, jam, dan pengaturan\n• Ikon roda gigi membuka pengaturan launcher: wallpaper, bagian, tampilan, dan lainnya</string>
     <string name="wizard_rerun_note">Anda dapat menjalankan wizard ini lagi kapan saja dari Pengaturan &gt; Tentang.</string>

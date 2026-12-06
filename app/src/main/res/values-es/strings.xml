@@ -25,7 +25,6 @@
     <string name="minutes_short">%1$d min</string>
 
     <!-- Barra de estado -->
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Red</string>
     <string name="cd_settings">Ajustes</string>
 
@@ -139,10 +138,6 @@
     <string name="show_statusbar_sub">Cuando está oculta, presione Arriba desde la fila superior para revelarla (MENÚ también abre ajustes)</string>
     <string name="clock_24h">Reloj 24h</string>
     <string name="date_label">Fecha</string>
-    <string name="show_vpn_button">Mostrar botón VPN</string>
-    <string name="vpn_opens">Botón VPN abre</string>
-    <string name="vpn_system">Ajustes VPN del sistema</string>
-    <string name="vpn_dialog_title">Botón VPN abre…</string>
 
     <!-- Ajustes: acerca de -->
     <string name="about_version">Versión 1.0</string>
@@ -170,10 +165,6 @@
     <string name="wizard_aosp_body">Este dispositivo permite elegir una app de inicio. Pulse el botón inferior, elija Couchy Launcher en el diálogo del sistema y confirme (elija «Siempre» si se le pregunta).</string>
     <string name="wizard_set_default">Establecer como launcher por defecto</string>
     <string name="wizard_no_dialog_hint">Si no aparece ningún diálogo: Ajustes Android &gt; Apps &gt; Apps por defecto &gt; App de inicio &gt; Couchy Launcher. O simplemente pulse Inicio — Android preguntará qué launcher usar.</string>
-    <string name="wizard_vpn_title">Botón VPN</string>
-    <string name="wizard_vpn_body">Si usa una app VPN, elíjala — el botón VPN en la barra de estado la abrirá. Omita y el botón VPN permanece oculto (puede activarlo luego en Ajustes › Barra de estado).</string>
-    <string name="wizard_vpn_none">No se detectó ninguna app VPN en este dispositivo.</string>
-    <string name="wizard_vpn_skip">Omitir — ocultar botón VPN</string>
     <string name="wizard_done_title">Todo listo</string>
     <string name="wizard_tips">Consejos:\n• Mantenga OK en cualquier app para opciones — mover, ocultar, info, forzar detención, desinstalar\n• Presione Arriba desde la fila superior para acceder a VPN, red, reloj y ajustes\n• El engranaje abre los ajustes del launcher: fondo, secciones, pantalla y más</string>
     <string name="wizard_rerun_note">Puede volver a ejecutar este asistente en cualquier momento desde Ajustes &gt; Acerca de.</string>

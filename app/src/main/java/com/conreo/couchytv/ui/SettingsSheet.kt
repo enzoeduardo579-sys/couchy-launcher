@@ -266,7 +266,6 @@ fun SettingsSheet(
                     )
                     SettingsScreen.StatusBar -> StatusBarScreen(
                         config = config,
-                        apps = apps,
                         store = store,
                         onBack = { screen = SettingsScreen.Main },
                     )
@@ -1018,13 +1017,10 @@ private fun LanguageScreen(
 @Composable
 private fun StatusBarScreen(
     config: LauncherConfig,
-    apps: List<AppEntry>,
     store: ConfigStore,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var pickVpn by remember { mutableStateOf(false) }
-    val vpnLabel = apps.firstOrNull { it.pkg == config.vpnApp }?.label ?: stringResource(R.string.vpn_system)
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -1062,68 +1058,6 @@ private fun StatusBarScreen(
                 current = idx,
                 onSelect = { v -> scope.launch { store.update { it.copy(dateFormat = v) } } },
             )
-        }
-        SettingsItem(
-            selected = false,
-            onClick = { scope.launch { store.update { it.copy(showVpnButton = !it.showVpnButton) } } },
-            headlineContent = { Text(stringResource(R.string.show_vpn_button)) },
-            leadingContent = { Icon(AppIcons.Vpn, contentDescription = null) },
-            trailingContent = { CheckMark(checked = config.showVpnButton) },
-        )
-        // Grayed out (and not focusable) while the VPN button is hidden
-        SettingsItem(
-            selected = false,
-            enabled = config.showVpnButton,
-            onClick = { pickVpn = true },
-            headlineContent = { Text(stringResource(R.string.vpn_opens)) },
-            supportingContent = { Text(vpnLabel) },
-            leadingContent = { Icon(AppIcons.Vpn, contentDescription = null) },
-        )
-    }
-
-    if (pickVpn) {
-        Dialog(onDismissRequest = { pickVpn = false }) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.width(380.dp).height(480.dp),
-            ) {
-                Column(Modifier.fillMaxSize().padding(16.dp)) {
-                    Text(
-                        stringResource(R.string.vpn_dialog_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 8.dp, bottom = 10.dp),
-                    )
-                    val fv = initialFocus()
-                    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        item {
-                            SettingsItem(
-                                selected = false,
-                                onClick = {
-                                    scope.launch { store.update { it.copy(vpnApp = "") } }
-                                    pickVpn = false
-                                },
-                                headlineContent = { Text(stringResource(R.string.vpn_system)) },
-                                trailingContent = { CheckMark(checked = config.vpnApp.isEmpty()) },
-                                modifier = Modifier.focusRequester(fv),
-                            )
-                        }
-                        items(apps.size, key = { apps[it].pkg }) { i ->
-                            val app = apps[i]
-                            SettingsItem(
-                                selected = false,
-                                onClick = {
-                                    scope.launch { store.update { it.copy(vpnApp = app.pkg) } }
-                                    pickVpn = false
-                                },
-                                headlineContent = { Text(app.label) },
-                                leadingContent = { AppThumb(app) },
-                                trailingContent = { CheckMark(checked = config.vpnApp == app.pkg) },
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

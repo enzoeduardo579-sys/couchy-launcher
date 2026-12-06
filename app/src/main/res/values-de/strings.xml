@@ -21,7 +21,6 @@
     <string name="off">Aus</string>
     <string name="minutes_short">%1$d Min.</string>
 
-    <string name="cd_vpn">VPN</string>
     <string name="cd_network">Netzwerk</string>
     <string name="cd_settings">Einstellungen</string>
 
@@ -127,10 +126,6 @@
     <string name="show_statusbar_sub">Wenn ausgeblendet, von der obersten Zeile Hoch drücken zum Einblenden (MENÜ öffnet auch Einstellungen)</string>
     <string name="clock_24h">24-Stunden-Uhr</string>
     <string name="date_label">Datum</string>
-    <string name="show_vpn_button">VPN-Taste anzeigen</string>
-    <string name="vpn_opens">VPN-Taste öffnet</string>
-    <string name="vpn_system">System-VPN-Einstellungen</string>
-    <string name="vpn_dialog_title">VPN-Taste öffnet…</string>
 
     <string name="about_version">Version 1.0</string>
     <string name="about_desc">Ein leichter Ein-Bildschirm-Launcher für Android TV und Google TV.\n\nKeine Werbung · kein Tracking · keine Hintergrunddienste. Netzwerkzugriff wird nur zum Streamen der integrierten Luft-Hintergründe verwendet. Alle Einstellungen liegen in einer einzigen lokalen Datei auf diesem Gerät.</string>
@@ -156,10 +151,6 @@
     <string name="wizard_aosp_body">Dieses Gerät erlaubt die Auswahl einer Home-App. Drücken Sie die Taste unten, wählen Sie Couchy Launcher im Systemdialog und bestätigen Sie (wählen Sie „Immer“).</string>
     <string name="wizard_set_default">Als Standard-Launcher festlegen</string>
     <string name="wizard_no_dialog_hint">Wenn kein Dialog erscheint: Android-Einstellungen &gt; Apps &gt; Standard-Apps &gt; Home-App &gt; Couchy Launcher. Oder drücken Sie einfach die Home-Taste — Android fragt, welcher Launcher verwendet werden soll.</string>
-    <string name="wizard_vpn_title">VPN-Taste</string>
-    <string name="wizard_vpn_body">Wenn Sie eine VPN-App nutzen, wählen Sie sie aus — die VPN-Taste in der Statusleiste öffnet sie. Überspringen und die VPN-Taste bleibt versteckt (später unter Einstellungen › Statusleiste aktivierbar).</string>
-    <string name="wizard_vpn_none">Keine VPN-App auf diesem Gerät erkannt.</string>
-    <string name="wizard_vpn_skip">Überspringen — VPN-Taste ausblenden</string>
     <string name="wizard_done_title">Alles bereit</string>
     <string name="wizard_tips">Tipps:\n• OK auf einer App lange drücken für Optionen — verschieben, ausblenden, App-Info, Stoppen erzwingen, deinstallieren\n• Von der obersten Zeile Hoch drücken für VPN, Netzwerk, Uhr und Einstellungen\n• Das Zahnrad öffnet die Launcher-Einstellungen: Hintergrund, Abschnitte, Anzeige und mehr</string>
     <string name="wizard_rerun_note">Sie können diesen Assistenten jederzeit unter Einstellungen &gt; Über erneut ausführen.</string>
