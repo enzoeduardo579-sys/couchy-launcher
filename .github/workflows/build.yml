@@ -7,6 +7,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# One run per ref: a new push cancels the older one instead of queueing it.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +29,9 @@ jobs:
       # APK is signed with the debug key unless a real keystore is provided.
       # lintRelease gates real issues (e.g. InvalidVectorPath crash risks).
       - name: Build signed release and lint
-        run: ./gradlew assembleRelease lintRelease --no-daemon
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease lintRelease --no-daemon
 
       # Tagged push → decode the keystore, sign, upload to the Release page.
       - name: Decode keystore

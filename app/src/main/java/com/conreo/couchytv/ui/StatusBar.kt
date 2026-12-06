@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
@@ -60,6 +61,9 @@ private const val STATUS_BAR_SCALE = 0.75f
 /** Free-RAM refresh period. */
 private const val RAM_TICK_MS = 5_000L
 
+/** Every glyph in the bar is drawn in the same square (centred, fit-to-box). */
+private val StatusBarIconSize = 20.dp
+
 /**
  * The ONE style shared by the RAM figure, the date and the clock: same instance,
  * same colour, same size, tabular figures so the digits never jitter.
@@ -70,6 +74,7 @@ private val StatusBarTextStyle = TextStyle(
     fontSize = 14.sp,
     lineHeight = 16.sp,
     letterSpacing = 0.sp,
+    fontStyle = FontStyle.Normal,
     fontFeatureSettings = "tnum",
     color = Color.White,
 )
@@ -272,7 +277,8 @@ private fun StatusIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = Color.White.copy(alpha = if (active) 0.95f else 0.35f),
-                modifier = Modifier.size(22.dp),
+                // Same box for every icon: identical width, height and centring.
+                modifier = Modifier.size(StatusBarIconSize),
             )
         }
     }
