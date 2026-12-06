@@ -1007,9 +1007,10 @@ private fun DockArea(
         // The padding belongs to the row, so a full row is never clipped at the
         // edges — and the focused icon has room to grow and show its underline.
         val rowWidth = minOf(contentWidth + DockRowPadding * 2, maxWidth)
-        // When the row overflows, its trailing padding would cut the last card
-        // short of the screen edge: drop it so cards run to the physical border.
-        val endPadding = if (contentWidth + DockRowPadding * 2 > maxWidth) 0.dp else DockRowPadding
+        // When the row overflows, its edge padding would cut the first/last card
+        // short of the screen: drop it so cards run to the physical borders.
+        val overflowing = contentWidth + DockRowPadding * 2 > maxWidth
+        val edgePadding = if (overflowing) 0.dp else DockRowPadding
         val offsetX = (maxWidth - rowWidth) * anchorX
         val offsetY = (maxHeight - dockHeight) * anchorY
 
@@ -1029,7 +1030,7 @@ private fun DockArea(
                 cardWidth = cardWidth,
                 gap = gap,
                 rowWidth = rowWidth,
-                endPadding = endPadding,
+                edgePadding = edgePadding,
                 modifier = Modifier.onSizeChanged { measuredRowPx = it.height },
                 onLaunch = onLaunch,
                 onMenu = onMenu,
@@ -1042,15 +1043,12 @@ private fun DockArea(
 private val DockRowPadding = 24.dp
 /** Room the focused icon's underline needs below the card. */
 private val DockUnderlineSpace = 8.dp
-/** Width of the soft dissolve at each scrollable edge. */
-private val DockFadeWidth = 56.dp
 
 /**
  * The dock itself: ONE LazyRow, never wrapping to a second line. Scrolling is
- * horizontal only (Down is consumed so it cannot open anything below). The left
- * edge dissolves softly while icons are cut behind it; the right edge has no
- * mask and no trailing padding, so cards stay fully drawn until they cross the
- * physical border of the screen.
+ * horizontal only (Down is consumed so it cannot open anything below). Neither
+ * edge has a mask or padding while the row overflows, so cards stay fully drawn
+ * until they cross the physical border of the screen.
  */
 @Composable
 private fun DockRow(
@@ -1063,28 +1061,18 @@ private fun DockRow(
     cardWidth: Dp,
     gap: Dp,
     rowWidth: Dp,
-    endPadding: Dp,
+    edgePadding: Dp,
     modifier: Modifier = Modifier,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
     val state = rememberLazyListState()
-    val canScrollBackward by remember { androidx.compose.runtime.derivedStateOf { state.canScrollBackward } }
-    // Brush built once (a fresh Brush = a fresh shader every frame).
-    val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { DockFadeWidth.toPx() }
-    val leftFade = remember(fadePx) {
-        Brush.horizontalGradient(
-            0f to Color.Transparent,
-            0.5f to Color.Black.copy(alpha = 0.9f),
-            1f to Color.Black,
-        )
-    }
 
     LazyRow(
         state = state,
         contentPadding = PaddingValues(
-            start = DockRowPadding,
-            end = endPadding,
+            start = edgePadding,
+            end = edgePadding,
             top = DockRowPadding,
             bottom = DockRowPadding,
         ),
@@ -1094,19 +1082,6 @@ private fun DockRow(
             // ever opening a second row or an app grid underneath it.
             .onPreviewKeyEvent { e ->
                 e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown
-            }
-            // Offscreen layer: required for BlendMode.DstIn to erase alpha of
-            // what has already been drawn (no opaque overlay involved).
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                if (canScrollBackward) {
-                    drawRect(
-                        brush = leftFade,
-                        size = androidx.compose.ui.geometry.Size(fadePx, size.height),
-                        blendMode = BlendMode.DstIn,
-                    )
-                }
             },
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {

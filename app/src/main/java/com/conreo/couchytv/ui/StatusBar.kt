@@ -174,6 +174,25 @@ fun StatusBar(
     }
 }
 
+/**
+ * The single text primitive of the bar. RAM, date and clock all render through
+ * it, so they cannot diverge in family, weight, style, tracking or size.
+ */
+@Composable
+private fun StatusText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = Color.White,
+        fontSize = 14.sp,
+        fontStyle = FontStyle.Normal,
+        fontWeight = FontWeight.SemiBold,
+        fontFamily = FontFamily.SansSerif,
+        letterSpacing = 0.sp,
+        style = StatusBarTextStyle,
+    )
+}
+
 /** Free RAM, isolated so its 5 s tick can only recompose this text. */
 @Composable
 private fun RamLabel(refreshKey: Int) {
@@ -191,9 +210,8 @@ private fun RamLabel(refreshKey: Int) {
             delay(RAM_TICK_MS)
         }
     }
-    Text(
+    StatusText(
         text = stringResource(R.string.status_ram, freeMb),
-        style = StatusBarTextStyle,
         modifier = Modifier.padding(start = 6.dp),
     )
 }
@@ -241,17 +259,9 @@ private fun ClockAndDate(h24: Boolean, dateFormat: Int) {
         }
     }
     if (date.isNotEmpty()) {
-        Text(
-            text = date,
-            style = StatusBarTextStyle,
-            modifier = Modifier.padding(start = 10.dp),
-        )
+        StatusText(text = date, modifier = Modifier.padding(start = 10.dp))
     }
-    Text(
-        text = time,
-        style = StatusBarTextStyle,
-        modifier = Modifier.padding(start = 10.dp),
-    )
+    StatusText(text = time, modifier = Modifier.padding(start = 10.dp))
 }
 
 @Composable
