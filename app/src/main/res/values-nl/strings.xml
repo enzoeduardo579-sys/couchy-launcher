@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Indien verborgen, druk Omhoog vanaf de bovenste rij om te tonen (MENU opent ook instellingen)</string>
     <string name="clock_24h">24-uursklok</string>
     <string name="date_label">Datum</string>
-    <string name="statusbar_glass">Glazen achtergrond</string>
-    <string name="statusbar_glass_sub">Paneel achter de statuspictogrammen, zoals het dock — volgt de rondingsinstelling</string>
     <string name="show_vpn_button">Toon VPN-knop</string>
     <string name="vpn_opens">VPN-knop opent</string>
     <string name="vpn_system">Systeem VPN-instellingen</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Omlaag</string>
     <string name="cd_delete_section">Sectie verwijderen</string>
     <string name="about_source">Broncode</string>
+    <string name="cd_free_ram">Geheugen nu vrijmaken</string>
+    <string name="cd_adjust">Launcher-instellingen</string>
+    <string name="cd_system_settings">Android-systeeminstellingen</string>
+    <string name="ram_freed">%1$d MB vrijgemaakt</string>
+    <string name="section_dock_position">Dockpositie</string>
+    <string name="dock_pos_x">Horizontale positie</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = linkerrand · 100% = rechterrand, stappen van 1%</string>
+    <string name="dock_pos_y">Verticale positie</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = bovenrand · 100% = onderrand, stappen van 1%</string>
 </resources>

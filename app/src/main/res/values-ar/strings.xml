@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">عند الإخفاء، اضغط أعلى من الصف العلوي لإظهاره (MENU يفتح الإعدادات أيضًا)</string>
     <string name="clock_24h">ساعة 24 ساعة</string>
     <string name="date_label">التاريخ</string>
-    <string name="statusbar_glass">خلفية زجاجية</string>
-    <string name="statusbar_glass_sub">لوحة خلف أيقونات الحالة، مثل الرصيف — تتبع إعداد الاستدارة</string>
     <string name="show_vpn_button">إظهار زر VPN</string>
     <string name="vpn_opens">زر VPN يفتح</string>
     <string name="vpn_system">إعدادات VPN النظام</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">تحريك لأسفل</string>
     <string name="cd_delete_section">حذف القسم</string>
     <string name="about_source">الكود المصدري</string>
+    <string name="cd_free_ram">تحرير الذاكرة الآن</string>
+    <string name="cd_adjust">إعدادات المشغّل</string>
+    <string name="cd_system_settings">إعدادات نظام أندرويد</string>
+    <string name="ram_freed">تم تحرير %1$d م.ب</string>
+    <string name="section_dock_position">موضع الرصيف</string>
+    <string name="dock_pos_x">الموضع الأفقي</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = الحافة اليسرى · 100% = الحافة اليمنى، بخطوات 1%</string>
+    <string name="dock_pos_y">الموضع العمودي</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = الحافة العلوية · 100% = الحافة السفلية، بخطوات 1%</string>
 </resources>

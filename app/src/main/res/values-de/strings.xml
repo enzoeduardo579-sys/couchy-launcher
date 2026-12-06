@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Wenn ausgeblendet, von der obersten Zeile Hoch drücken zum Einblenden (MENÜ öffnet auch Einstellungen)</string>
     <string name="clock_24h">24-Stunden-Uhr</string>
     <string name="date_label">Datum</string>
-    <string name="statusbar_glass">Glas-Hintergrund</string>
-    <string name="statusbar_glass_sub">Panel hinter den Statussymbolen, wie das Dock — folgt der Rundungseinstellung</string>
     <string name="show_vpn_button">VPN-Taste anzeigen</string>
     <string name="vpn_opens">VPN-Taste öffnet</string>
     <string name="vpn_system">System-VPN-Einstellungen</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Nach unten</string>
     <string name="cd_delete_section">Sektion löschen</string>
     <string name="about_source">Quellcode</string>
+    <string name="cd_free_ram">Speicher jetzt freigeben</string>
+    <string name="cd_adjust">Launcher-Einstellungen</string>
+    <string name="cd_system_settings">Android-Systemeinstellungen</string>
+    <string name="ram_freed">%1$d MB freigegeben</string>
+    <string name="section_dock_position">Dock-Position</string>
+    <string name="dock_pos_x">Horizontale Position</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = linker Rand · 100% = rechter Rand, 1%-Schritte</string>
+    <string name="dock_pos_y">Vertikale Position</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = oberer Rand · 100% = unterer Rand, 1%-Schritte</string>
 </resources>

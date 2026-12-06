@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Khi ẩn, nhấn Lên từ hàng trên cùng để hiện (MENU cũng mở cài đặt)</string>
     <string name="clock_24h">Đồng hồ 24h</string>
     <string name="date_label">Ngày</string>
-    <string name="statusbar_glass">Nền kính</string>
-    <string name="statusbar_glass_sub">Bảng sau biểu tượng trạng thái, như dock — theo cài đặt độ bo tròn</string>
     <string name="show_vpn_button">Hiện nút VPN</string>
     <string name="vpn_opens">Nút VPN mở</string>
     <string name="vpn_system">Cài đặt VPN hệ thống</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Chuyển xuống</string>
     <string name="cd_delete_section">Xóa mục</string>
     <string name="about_source">Mã nguồn</string>
+    <string name="cd_free_ram">Giải phóng bộ nhớ ngay</string>
+    <string name="cd_adjust">Cài đặt trình khởi chạy</string>
+    <string name="cd_system_settings">Cài đặt hệ thống Android</string>
+    <string name="ram_freed">Đã giải phóng %1$d MB</string>
+    <string name="section_dock_position">Vị trí dock</string>
+    <string name="dock_pos_x">Vị trí ngang</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = mép trái · 100% = mép phải, bước 1%</string>
+    <string name="dock_pos_y">Vị trí dọc</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = mép trên · 100% = mép dưới, bước 1%</string>
 </resources>

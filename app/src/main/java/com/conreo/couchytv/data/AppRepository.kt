@@ -135,11 +135,12 @@ object AppRepository {
                 // banners whose loaded bitmap is below 320px on this density).
                 val bannerDrawable = runCatching { ai.loadBanner(pm) }.getOrNull()
                 val banner = if (bannerDrawable == null) null else
-                    cachedBitmap(cacheDir, bannerName, Bitmap.Config.ARGB_8888) {
-                        // Full 8-bit, sized to the display (see bannerW above):
-                        // crisp for vector/hi-res banners, lean on low-density TVs.
+                    cachedBitmap(cacheDir, bannerName, Bitmap.Config.RGB_565) {
+                        // Banners are opaque 16:9 artwork, so RGB_565 is
+                        // indistinguishable on a TV and halves the RAM and the
+                        // texture upload of every banner on screen.
                         runCatching {
-                            bannerDrawable.toBitmap(bannerW, bannerH, Bitmap.Config.ARGB_8888)
+                            bannerDrawable.toBitmap(bannerW, bannerH, Bitmap.Config.RGB_565)
                         }.getOrNull()
                     }
                 val icon = if (banner == null) {
@@ -186,6 +187,9 @@ object AppRepository {
      * as LOSSLESS WebP — smaller than PNG on disk, faster to decode, and (unlike
      * the old lossy q90) never adds gradient banding to icons/banners.
      * RAM/GPU cost is unchanged either way: it's set by the decoded size.
+     *
+     * The decoded bitmap also lands in [IconCache] (24 MB LRU) so a rescan or an
+     * activity restart reuses the pixels instead of hitting the disk again.
      */
     private fun cachedBitmap(
         dir: File,
@@ -193,23 +197,29 @@ object AppRepository {
         config: Bitmap.Config,
         create: () -> Bitmap?,
     ): Bitmap? {
+        IconCache.get(name)?.let { return it }
         val f = File(dir, name)
-        if (f.exists()) {
+        val bmp = if (f.exists()) {
             val opts = BitmapFactory.Options().apply { inPreferredConfig = config }
-            BitmapFactory.decodeFile(f.absolutePath, opts)?.let { return it }
+            BitmapFactory.decodeFile(f.absolutePath, opts)
+        } else null
+        if (bmp != null) {
+            IconCache.put(name, bmp)
+            return bmp
         }
-        val bmp = create() ?: return null
+        val created = create() ?: return null
+        IconCache.put(name, created)
         runCatching {
             f.outputStream().use { out ->
                 if (Build.VERSION.SDK_INT >= 30) {
-                    bmp.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)
+                    created.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 100, out)
                 } else {
                     @Suppress("DEPRECATION")
-                    bmp.compress(Bitmap.CompressFormat.WEBP, 100, out)
+                    created.compress(Bitmap.CompressFormat.WEBP, 100, out)
                 }
             }
         }
-        return bmp
+        return created
     }
 
     private fun autoCategory(ai: ApplicationInfo?): String {

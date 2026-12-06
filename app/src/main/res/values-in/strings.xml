@@ -127,8 +127,6 @@
     <string name="show_statusbar_sub">Saat tersembunyi, tekan Atas dari baris teratas untuk menampilkan (MENU juga membuka pengaturan)</string>
     <string name="clock_24h">Jam 24 jam</string>
     <string name="date_label">Tanggal</string>
-    <string name="statusbar_glass">Latar kaca</string>
-    <string name="statusbar_glass_sub">Panel di belakang ikon status, seperti dock — mengikuti pengaturan kelengkungan</string>
     <string name="show_vpn_button">Tampilkan tombol VPN</string>
     <string name="vpn_opens">Tombol VPN membuka</string>
     <string name="vpn_system">Pengaturan VPN sistem</string>
@@ -179,4 +177,13 @@
     <string name="cd_move_down">Turunkan</string>
     <string name="cd_delete_section">Hapus bagian</string>
     <string name="about_source">Kode sumber</string>
+    <string name="cd_free_ram">Bebaskan memori sekarang</string>
+    <string name="cd_adjust">Setelan peluncur</string>
+    <string name="cd_system_settings">Setelan sistem Android</string>
+    <string name="ram_freed">%1$d MB dibebaskan</string>
+    <string name="section_dock_position">Posisi dock</string>
+    <string name="dock_pos_x">Posisi horizontal</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = tepi kiri · 100% = tepi kanan, langkah 1%</string>
+    <string name="dock_pos_y">Posisi vertikal</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = tepi atas · 100% = tepi bawah, langkah 1%</string>
 </resources>

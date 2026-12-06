@@ -28,6 +28,11 @@
     <string name="cd_vpn">VPN</string>
     <string name="cd_network">Network</string>
     <string name="cd_settings">Settings</string>
+    <string name="cd_free_ram">Free memory now</string>
+    <string name="cd_adjust">Launcher settings</string>
+    <string name="cd_system_settings">Android system settings</string>
+    <string name="status_ram" translatable="false">%1$d MB</string>
+    <string name="ram_freed">Freed %1$d MB</string>
 
     <!-- Long-press menu -->
     <string name="menu_open">Open</string>
@@ -94,6 +99,11 @@
     <string name="roundness">Roundness</string>
     <string name="icon_size">Icon size</string>
     <string name="spacing">Spacing</string>
+    <string name="section_dock_position">Dock position</string>
+    <string name="dock_pos_x">Horizontal position</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = left edge · 100% = right edge, 1% steps</string>
+    <string name="dock_pos_y">Vertical position</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = top edge · 100% = bottom edge, 1% steps</string>
     <string name="size_xs">XS</string>
     <string name="size_s">Small</string>
     <string name="size_n">Normal</string>
@@ -146,8 +156,6 @@
     <string name="show_statusbar_sub">When hidden, press Up from the top row to reveal it (MENU also opens settings)</string>
     <string name="clock_24h">24-hour clock</string>
     <string name="date_label">Date</string>
-    <string name="statusbar_glass">Glass background</string>
-    <string name="statusbar_glass_sub">Panel behind the status icons, like the dock — follows the roundness setting</string>
     <string name="show_vpn_button">Show VPN button</string>
     <string name="vpn_opens">VPN button opens</string>
     <string name="vpn_system">System VPN settings</string>

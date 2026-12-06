@@ -46,7 +46,43 @@ object Actions {
     }
 
     fun openSystemSettings(context: Context) {
-        runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        // NEW_TASK: the status bar can outlive the activity window, and a
+        // non-activity context would otherwise throw. Fall back to the device
+        // info page on TV builds that do not export the root settings screen.
+        val root = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(root) }.onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }.onFailure { toast(context, context.getString(R.string.toast_cannot_open)) }
+        }
+    }
+
+    /**
+     * Best-effort RAM reclaim for the ⚡ button: kills the background processes
+     * of every non-system app (never our own), runs a GC, and reports the MB
+     * that became available again.
+     */
+    fun freeRam(context: Context): Long {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val info = android.app.ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        val before = info.availMem
+        val pm = context.packageManager
+        val self = context.packageName
+        runCatching {
+            pm.getInstalledApplications(0).forEach { app ->
+                val system = app.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+                if (!system && app.packageName != self) {
+                    runCatching { am.killBackgroundProcesses(app.packageName) }
+                }
+            }
+        }
+        System.gc()
+        am.getMemoryInfo(info)
+        return ((info.availMem - before) / (1024 * 1024)).coerceAtLeast(0L)
     }
 
     fun openNetworkSettings(context: Context) {

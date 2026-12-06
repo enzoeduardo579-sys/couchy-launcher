@@ -139,8 +139,6 @@
     <string name="show_statusbar_sub">隐藏后，从顶行按上键可显示（MENU 也可打开设置）</string>
     <string name="clock_24h">24 小时制</string>
     <string name="date_label">日期</string>
-    <string name="statusbar_glass">玻璃背景</string>
-    <string name="statusbar_glass_sub">状态图标后面的面板，类似停靠栏 — 跟随圆角设置</string>
     <string name="show_vpn_button">显示 VPN 按钮</string>
     <string name="vpn_opens">VPN 按钮打开</string>
     <string name="vpn_system">系统 VPN 设置</string>
@@ -193,4 +191,13 @@
     <string name="cd_move_down">下移</string>
     <string name="cd_delete_section">删除分区</string>
     <string name="about_source">源代码</string>
+    <string name="cd_free_ram">立即释放内存</string>
+    <string name="cd_adjust">启动器设置</string>
+    <string name="cd_system_settings">Android 系统设置</string>
+    <string name="ram_freed">已释放 %1$d MB</string>
+    <string name="section_dock_position">停靠栏位置</string>
+    <string name="dock_pos_x">水平位置</string>
+    <string name="dock_pos_x_sub" formatted="false">0% = 左边缘 · 100% = 右边缘，步进 1%</string>
+    <string name="dock_pos_y">垂直位置</string>
+    <string name="dock_pos_y_sub" formatted="false">0% = 上边缘 · 100% = 下边缘，步进 1%</string>
 </resources>
