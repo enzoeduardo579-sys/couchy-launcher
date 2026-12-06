@@ -171,10 +171,10 @@
     <string name="cd_free_ram">Libera memoria ora</string>
     <string name="cd_adjust">Impostazioni del launcher</string>
     <string name="cd_system_settings">Impostazioni di sistema Android</string>
-    <string name="ram_freed">%1$d MB liberati</string>
     <string name="section_dock_position">Posizione del dock</string>
     <string name="dock_pos_x">Posizione orizzontale</string>
     <string name="dock_pos_x_sub" formatted="false">0% = bordo sinistro · 100% = bordo destro, passi del 1%</string>
     <string name="dock_pos_y">Posizione verticale</string>
     <string name="dock_pos_y_sub" formatted="false">0% = bordo superiore · 100% = bordo inferiore, passi del 1%</string>
+    <string name="ram_optimized">RAM ottimizzata • Libera: %1$d MB</string>
 </resources>

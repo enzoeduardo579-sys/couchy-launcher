@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -115,11 +116,18 @@ fun StatusBar(
                     contentDescription = stringResource(R.string.cd_free_ram),
                     onClick = {
                         scope.launch {
-                            val freed = withContext(Dispatchers.IO) { Actions.freeRam(context) }
+                            // Kill the background processes, drop our cache and
+                            // GC; then give the kernel 400 ms to hand the pages
+                            // back before reading the counter.
+                            val freeMb = withContext(Dispatchers.IO) {
+                                Actions.freeRam(context)
+                                delay(400)
+                                Actions.freeMb(context)
+                            }
                             ramRefresh++
                             Actions.toast(
                                 context,
-                                context.getString(R.string.ram_freed, freed),
+                                context.getString(R.string.ram_optimized, freeMb),
                             )
                         }
                     },
@@ -145,6 +153,19 @@ fun StatusBar(
     }
 }
 
+/**
+ * The one style shared by the RAM figure, the date and the clock — same family,
+ * size, weight and tracking, with tabular figures so nothing jitters.
+ */
+@Composable
+private fun statusTextStyle(): TextStyle = MaterialTheme.typography.titleMedium.copy(
+    fontFamily = MaterialTheme.typography.titleMedium.fontFamily,
+    fontSize = MaterialTheme.typography.titleMedium.fontSize,
+    fontWeight = MaterialTheme.typography.titleMedium.fontWeight,
+    letterSpacing = MaterialTheme.typography.titleMedium.letterSpacing,
+    fontFeatureSettings = "tnum",
+)
+
 /** Free RAM, isolated so its 5 s tick can only recompose this text. */
 @Composable
 private fun RamLabel(refreshKey: Int) {
@@ -164,7 +185,7 @@ private fun RamLabel(refreshKey: Int) {
     }
     Text(
         text = stringResource(R.string.status_ram, freeMb),
-        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        style = statusTextStyle(),
         color = Color.White.copy(alpha = 0.8f),
         modifier = Modifier.padding(start = 6.dp),
     )
@@ -211,15 +232,14 @@ private fun ClockAndDate(h24: Boolean, dateFormat: Int) {
     if (date.isNotEmpty()) {
         Text(
             text = date,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = statusTextStyle(),
             color = Color.White.copy(alpha = 0.75f),
             modifier = Modifier.padding(start = 10.dp),
         )
     }
     Text(
-        // Tabular figures: digits keep a fixed width so the clock never jitters.
         text = time,
-        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        style = statusTextStyle(),
         color = Color.White,
         modifier = Modifier.padding(start = 10.dp),
     )

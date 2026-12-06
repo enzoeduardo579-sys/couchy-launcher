@@ -171,10 +171,10 @@
     <string name="cd_free_ram">今すぐメモリを解放</string>
     <string name="cd_adjust">ランチャー設定</string>
     <string name="cd_system_settings">Android システム設定</string>
-    <string name="ram_freed">%1$d MB 解放</string>
     <string name="section_dock_position">ドックの位置</string>
     <string name="dock_pos_x">水平位置</string>
     <string name="dock_pos_x_sub" formatted="false">0% = 左端 · 100% = 右端、1% 刻み</string>
     <string name="dock_pos_y">垂直位置</string>
     <string name="dock_pos_y_sub" formatted="false">0% = 上端 · 100% = 下端、1% 刻み</string>
+    <string name="ram_optimized">RAM 最適化 • 空き: %1$d MB</string>
 </resources>

@@ -171,10 +171,10 @@
     <string name="cd_free_ram">Bebaskan memori sekarang</string>
     <string name="cd_adjust">Setelan peluncur</string>
     <string name="cd_system_settings">Setelan sistem Android</string>
-    <string name="ram_freed">%1$d MB dibebaskan</string>
     <string name="section_dock_position">Posisi dock</string>
     <string name="dock_pos_x">Posisi horizontal</string>
     <string name="dock_pos_x_sub" formatted="false">0% = tepi kiri · 100% = tepi kanan, langkah 1%</string>
     <string name="dock_pos_y">Posisi vertikal</string>
     <string name="dock_pos_y_sub" formatted="false">0% = tepi atas · 100% = tepi bawah, langkah 1%</string>
+    <string name="ram_optimized">RAM dioptimalkan • Bebas: %1$d MB</string>
 </resources>

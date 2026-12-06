@@ -83,6 +83,7 @@ import com.conreo.couchytv.data.AppEntry
 import com.conreo.couchytv.data.AppRepository
 import com.conreo.couchytv.data.ConfigStore
 import com.conreo.couchytv.data.LAYOUT_DOCK
+import com.conreo.couchytv.data.MemoryPressure
 import com.conreo.couchytv.data.LAYOUT_GRID
 import com.conreo.couchytv.data.LauncherConfig
 import com.conreo.couchytv.data.NetStatus
@@ -324,9 +325,6 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
     val gridCols = fitRow(screenW - 88.dp, cardWidth, gap).first
     val dockCols = fitRow(screenW - 116.dp, cardWidth, gap).first
 
-    var dockExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(config.layout) { if (config.layout != LAYOUT_DOCK) dockExpanded = false }
-
     // ----- move-mode helpers -----
     fun findMoving(): Triple<Int, List<AppEntry>, Int>? {
         val pkg = movePkg ?: return null
@@ -462,27 +460,23 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
     // A ~100px copy is decoded alongside: upscaled by the GPU it looks
     // blurred, and crossfading it in costs one texture blend per frame
     // instead of a full-screen RenderEffect blur (heavy on TV GPUs). -----
-    val wallpaperPair by produceState<Pair<ImageBitmap?, ImageBitmap?>>(
-        initialValue = null to null, config.useCustomWallpaper, wallpaperVersion
+    val wallpaperSharp by produceState<ImageBitmap?>(
+        initialValue = null, config.useCustomWallpaper, wallpaperVersion
     ) {
-        value = if (!config.useCustomWallpaper) null to null
+        value = if (!config.useCustomWallpaper) null
         else withContext(Dispatchers.IO) {
             val f = File(context.filesDir, "wallpaper.jpg")
-            if (!f.exists()) null to null
+            if (!f.exists()) null
             else runCatching {
                 // 1280px is indistinguishable as a scrimmed background but the
                 // texture is ~2.3× smaller than 1920 — TV GPUs choke on the
                 // first upload of full-res textures. prepareToDraw() moves the
                 // upload off the first visible frame.
-                val sharp = decodeDownsampled(f, maxWidth = 1280)
+                decodeDownsampled(f, maxWidth = 1280)
                     ?.also { it.prepareToDraw() }?.asImageBitmap()
-                val blurred = decodeDownsampled(f, maxWidth = 96)
-                    ?.also { it.prepareToDraw() }?.asImageBitmap()
-                sharp to blurred
-            }.getOrDefault(null to null)
+            }.getOrNull()
         }
     }
-    val (wallpaperSharp, wallpaperBlurred) = wallpaperPair
     val presetBrush = remember(config.wallpaper) {
         WALLPAPERS[config.wallpaper.coerceIn(0, WALLPAPERS.size - 1)].brush()
     }
@@ -573,37 +567,17 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
                     restartKey = wallpaperVersion,
                 )
             } else if (wallpaperSharp != null) {
-                Image(
-                    bitmap = wallpaperSharp,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(presetBrush))
-            }
-            // Dock-expanded overlay: cheap pseudo-blur (tiny bitmap upscaled)
-            // + dim, crossfaded. Works identically on every Android version.
-            val overlayAlpha by animateFloatAsState(
-                targetValue = if (dockExpanded) 1f else 0f,
-                animationSpec = tween(1000),
-                label = "dockOverlay",
-            )
-            if (overlayAlpha > 0.01f) {
-                if (wallpaperBlurred != null) {
+                val sharp = wallpaperSharp
+                if (sharp != null) {
                     Image(
-                        bitmap = wallpaperBlurred,
+                        bitmap = sharp,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = overlayAlpha },
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = overlayAlpha }
-                        .background(Color.Black.copy(alpha = 0.45f))
-                )
+            } else {
+                Box(Modifier.fillMaxSize().background(presetBrush))
             }
             when (config.scrimMode) {
                 4 -> {} // off
@@ -668,8 +642,6 @@ fun LauncherApp(rescanTick: Int, showBootLogo: Boolean = true) {
                         cardWidth = cardWidth,
                         gap = gap,
                         intro = introShown,
-                        expanded = dockExpanded,
-                        onExpandChange = { dockExpanded = it },
                         onLaunch = { app -> if (movePkg == null) Actions.launchApp(context, app.pkg) },
                         onMenu = { app -> if (movePkg == null) menuFor = app },
                     )
@@ -1000,156 +972,73 @@ private fun DockArea(
     cardWidth: Dp,
     gap: Dp,
     intro: Boolean,
-    expanded: Boolean,
-    onExpandChange: (Boolean) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
     val dockFocus = remember { FocusRequester() }
-    val gridFocus = remember { FocusRequester() }
-    // Back closes the open grid (returns to the dock); when closed it falls
-    // through to the activity's no-op, so Back never exits the home screen.
-    androidx.activity.compose.BackHandler(enabled = expanded) { onExpandChange(false) }
-    // Which dock column the user pressed Down from, so the grid opens focused on
-    // that column of the 2nd row — pressing Down moves down, not back to icon #1.
-    var expandFromCol by remember { mutableIntStateOf(0) }
-    LaunchedEffect(expanded, intro) {
+    LaunchedEffect(intro) {
         if (!intro) return@LaunchedEffect // wait for the launch entrance
         // Claim focus over the first few frames (not after a delay): otherwise the
         // focus, briefly orphaned when the old row's node leaves, snaps to the first
         // focusable — the status-bar Wi-Fi icon — and flashes selected before we grab it.
-        val target = if (expanded) gridFocus else dockFocus
         repeat(4) {
             withFrameNanos {}
-            runCatching { target.requestFocus() }
+            runCatching { dockFocus.requestFocus() }
         }
     }
 
     BoxWithConstraints(modifier) {
         val cardHeight = cardWidth * 9f / 16f
-        // Row height: the icon plus the focus underline and a little air.
-        val dockHeight = cardHeight + 16.dp
-        // Columns of the expanded grid — also how far Down/Up jumps in move mode.
-        val (cols, _) = fitRow(maxWidth, cardWidth, gap)
-        val rows = apps.chunked(cols)
-        // The grid opens focused on row 0, same column as the dock icon we came
-        // from (row 0 is those same icons) — focus stays put, it doesn't jump down.
-        val targetRow = 0
-        val targetCol = expandFromCol.coerceIn(0, (rows.getOrNull(targetRow)?.size ?: 1) - 1)
-        // Fixed block width shared by every row: complete rows are centered,
-        // and a partial LAST row stays left-aligned with the columns above.
-        val blockWidth = cardWidth * cols + gap * (cols - 1)
-        // Distance between the grid's row-0 spot (top, 24dp pad) and the dock's
-        // row-0 spot (bottom): the grid slides straight out of / back into the
-        // dock icons, so the same icons read as one set rising and sinking.
-        val dockRisePx = with(androidx.compose.ui.platform.LocalDensity.current) {
-            (maxHeight - dockHeight - cardHeight - 40.dp).toPx()
-        }.toInt().coerceAtLeast(0)
-        // Row spacing morphs from a wide "dock" gap down to the tight grid gap as
-        // it opens (rows start far apart, like the dock, then draw together), and
-        // back out on close.
-        val rowGap by animateDpAsState(
-            targetValue = if (expanded) gap else gap + cardHeight * 0.35f,
-            animationSpec = tween(340, easing = FastOutSlowInEasing),
-            label = "rowGap",
-        )
-
+        // Row height: the icon, the focus underline, and the padding on both sides.
+        val dockHeight = cardHeight + DockUnderlineSpace + DockRowPadding * 2
         // Dock anchor: 0 % = flush with the left/top edge, 100 % = flush with the
         // right/bottom edge. No minimum margin anywhere, so every 1 % step moves.
         val anchorX = config.dockX.coerceIn(0, 100) / 100f
         val anchorY = config.dockY.coerceIn(0, 100) / 100f
         val contentWidth = if (apps.isEmpty()) 0.dp
         else cardWidth * apps.size + gap * (apps.size - 1)
-        val rowWidth = minOf(contentWidth, maxWidth)
+        // The padding belongs to the row, so a full row is never clipped at the
+        // edges — and the focused icon has room to grow and show its underline.
+        val rowWidth = minOf(contentWidth + DockRowPadding * 2, maxWidth)
         val offsetX = (maxWidth - rowWidth) * anchorX
         val offsetY = (maxHeight - dockHeight) * anchorY
 
-        Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = intro && !expanded,
-                enter = fadeIn(tween(200, delayMillis = 220)),
-                exit = fadeOut(tween(90)),
-                modifier = Modifier.offset(x = offsetX, y = offsetY),
-            ) {
-                DockRow(
-                    apps = apps,
-                    config = config,
-                    accent = accent,
-                    movePkg = movePkg,
-                    moveFocus = moveFocus,
-                    dockFocus = dockFocus,
-                    cardWidth = cardWidth,
-                    gap = gap,
-                    rowWidth = rowWidth,
-                    onExpandFrom = { i ->
-                        expandFromCol = i % cols
-                        onExpandChange(true)
-                    },
-                    onLaunch = onLaunch,
-                    onMenu = onMenu,
-                )
-            }
-        }
-
         AnimatedVisibility(
-            visible = expanded,
-            // The grid slides straight out of the dock (row 0 aligned with the
-            // dock icons) and sinks back into it — one continuous set of icons,
-            // ease-in-out (S-curve). Fades in fast so it covers the dock row
-            // cleanly instead of double-exposing.
-            enter = fadeIn(tween(150)) +
-                slideInVertically(tween(340, easing = FastOutSlowInEasing)) { dockRisePx },
-            // Closing: sink back into the dock (S-curve) and only fade out at the
-            // very end, so the grid stays solid the whole way down.
-            exit = fadeOut(tween(120, delayMillis = 240)) +
-                slideOutVertically(tween(340, easing = FastOutSlowInEasing)) { dockRisePx },
-            modifier = Modifier.fillMaxSize(),
+            visible = intro,
+            enter = fadeIn(tween(200, delayMillis = 220)),
+            exit = fadeOut(tween(90)),
+            modifier = Modifier.offset(x = offsetX, y = offsetY),
         ) {
-            // No panel; ALL icons over the wallpaper, same column count and same
-            // centering as the dock. Up from row 0 returns.
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(rowGap),
-            ) {
-                items(rows.size, key = { rows.getOrNull(it)?.firstOrNull()?.pkg ?: "row$it" }) { r ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        Box(Modifier.width(blockWidth)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                rows[r].forEachIndexed { c, app ->
-                                    val moving = app.pkg == movePkg
-                                    AppCard(
-                                        app = app,
-                                        isMoving = moving,
-                                        isHidden = app.pkg in config.hidden,
-                                        accent = accent,
-                                        cardWidth = cardWidth,
-                                        showLabel = config.showAppLabels,
-                                        // No Up handler: Up from row 0 falls through to
-                                        // the status bar. The grid closes with Back.
-                                        modifier = when {
-                                            moving -> Modifier.focusRequester(moveFocus)
-                                            r == targetRow && c == targetCol -> Modifier.focusRequester(gridFocus)
-                                            else -> Modifier
-                                        },
-                                        onLaunch = { onLaunch(app) },
-                                        onLongPress = { onMenu(app) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            DockRow(
+                apps = apps,
+                config = config,
+                accent = accent,
+                movePkg = movePkg,
+                moveFocus = moveFocus,
+                dockFocus = dockFocus,
+                cardWidth = cardWidth,
+                gap = gap,
+                rowWidth = rowWidth,
+                onLaunch = onLaunch,
+                onMenu = onMenu,
+            )
         }
     }
 }
 
+/** Breathing room inside the dock row; the focused icon grows into it. */
+private val DockRowPadding = 24.dp
+/** Room the focused icon's underline needs below the card. */
+private val DockUnderlineSpace = 8.dp
+/** Width of the soft dissolve at each scrollable edge. */
+private val DockFadeWidth = 56.dp
+
 /**
  * The dock itself: ONE LazyRow, never wrapping to a second line. Scrolling is
- * horizontal only, and each edge dissolves softly — but ONLY while icons are
- * actually cut on that edge — so the icon sliding out fades into the wallpaper
- * instead of being sliced by a hard clip.
+ * horizontal only (Down is consumed so it cannot open anything below), and each
+ * edge dissolves softly — but ONLY while icons are actually cut on that edge —
+ * so the icon sliding out fades into the wallpaper instead of being sliced by a
+ * hard clip.
  */
 @Composable
 private fun DockRow(
@@ -1162,7 +1051,6 @@ private fun DockRow(
     cardWidth: Dp,
     gap: Dp,
     rowWidth: Dp,
-    onExpandFrom: (Int) -> Unit,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
@@ -1170,18 +1058,32 @@ private fun DockRow(
     val canScrollBackward by remember { androidx.compose.runtime.derivedStateOf { state.canScrollBackward } }
     val canScrollForward by remember { androidx.compose.runtime.derivedStateOf { state.canScrollForward } }
     // Brushes are built once (a fresh Brush = a fresh shader every frame).
-    val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.toPx() }
+    val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { DockFadeWidth.toPx() }
     val leftFade = remember(fadePx) {
-        Brush.horizontalGradient(0f to Color.Transparent, fadePx to Color.Black)
+        Brush.horizontalGradient(
+            0f to Color.Transparent,
+            0.5f to Color.Black.copy(alpha = 0.9f),
+            1f to Color.Black,
+        )
     }
     val rightFade = remember(fadePx) {
-        Brush.horizontalGradient(0f to Color.Black, fadePx to Color.Transparent)
+        Brush.horizontalGradient(
+            0f to Color.Black,
+            0.5f to Color.Black.copy(alpha = 0.9f),
+            1f to Color.Transparent,
+        )
     }
 
     LazyRow(
         state = state,
+        contentPadding = PaddingValues(horizontal = DockRowPadding, vertical = DockRowPadding),
         modifier = Modifier
             .width(rowWidth)
+            // Strictly one line: swallowing Down here is what keeps the dock from
+            // ever opening a second row or an app grid underneath it.
+            .onPreviewKeyEvent { e ->
+                e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown
+            }
             // Offscreen layer: required for BlendMode.DstIn to erase alpha of
             // what has already been drawn (no opaque overlay involved).
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -1216,15 +1118,10 @@ private fun DockRow(
                 cardWidth = cardWidth,
                 showLabel = config.showAppLabels,
                 dockStyle = true,
-                modifier = (when {
+                modifier = when {
                     moving -> Modifier.focusRequester(moveFocus)
                     i == 0 -> Modifier.focusRequester(dockFocus)
                     else -> Modifier
-                }).onPreviewKeyEvent { e ->
-                    if (movePkg == null &&
-                        e.type == KeyEventType.KeyDown &&
-                        e.key == Key.DirectionDown
-                    ) { onExpandFrom(i); true } else false
                 },
                 onLaunch = { onLaunch(app) },
                 onLongPress = { onMenu(app) },
@@ -1257,10 +1154,12 @@ private val trustAllHttpClient: okhttp3.OkHttpClient by lazy {
         .build()
 }
 
-/** Wallpaper rotation: a new clip starts at least every 4 minutes. */
+/** Wallpaper rotation: a new clip starts every 4 minutes. */
 private const val WALLPAPER_ROTATE_MS = 240_000L
-/** Crossfade length between the outgoing and the incoming clip. */
-private const val WALLPAPER_CROSSFADE_MS = 2_000
+/** The next clip starts preloading 5 s before that mark. */
+private const val WALLPAPER_PRELOAD_MS = WALLPAPER_ROTATE_MS - 5_000L
+/** Slow, cinematic dissolve between the outgoing and the incoming clip. */
+private const val WALLPAPER_CROSSFADE_MS = 3_200
 /** How long to wait for a clip's first frame before calling the stream dead. */
 private const val WALLPAPER_READY_TIMEOUT_MS = 10_000L
 
@@ -1276,7 +1175,7 @@ private class VideoLayer {
 }
 
 /**
- * Wallpaper player, deliberately lean: 12 MB of buffer, no audio track, no
+ * Wallpaper player, deliberately lean: 8 MB of buffer, no audio track, no
  * playback optimisations meant for interactive video. A wallpaper never seeks
  * and is never scrubbed, so the default ~50 s buffer is pure wasted RAM on a
  * 2 GB TV.
@@ -1297,8 +1196,8 @@ private fun buildWallpaperPlayer(
     val dataSource = androidx.media3.datasource.DefaultDataSource.Factory(context, http)
     val sourceFactory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSource)
     val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-        .setBufferDurationsMs(2_500, 5_000, 1_000, 1_500)
-        .setTargetBufferBytes(12 * 1024 * 1024)
+        .setBufferDurationsMs(2_000, 4_000, 1_000, 1_500)
+        .setTargetBufferBytes(8 * 1024 * 1024)
         .setPrioritizeTimeOverSizeThresholds(true)
         .build()
     return androidx.media3.exoplayer.ExoPlayer.Builder(context)
@@ -1367,9 +1266,12 @@ private fun VideoWallpaper(
     val incomingAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
     val coverAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
     var rotation by remember { mutableIntStateOf(0) }
+    // Bumped when critical memory pressure forces the players out, so the build
+    // effect below knows it has to recreate them.
+    var epoch by remember { mutableIntStateOf(0) }
 
-    // Track STARTED without the ktx extension: releases the decoder on ON_STOP
-    // and rebuilds it on ON_START/ON_RESUME (i.e. when coming back from an app).
+    // Track STARTED without the ktx extension: pause on ON_STOP, resume on
+    // ON_START/ON_RESUME (i.e. when coming back from an app).
     var started by remember {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
@@ -1397,7 +1299,7 @@ private fun VideoWallpaper(
     }
 
     // Build (or rebuild) the visible layer's player while we are visible.
-    LaunchedEffect(started, restartKey, uris, visible) {
+    LaunchedEffect(started, restartKey, uris, visible, epoch) {
         if (!started || uris.isEmpty()) return@LaunchedEffect
         val layer = layers[visible]
         val uri = layer.uri?.takeIf { it in uris } ?: uris[0]
@@ -1427,16 +1329,29 @@ private fun VideoWallpaper(
         }
     }
 
-    // ON_STOP: hand 100% of the decoders back to whichever app is opening now.
+    // ON_PAUSE / ON_STOP: pause only — never release. The decoder keeps the last
+    // frame on the TextureView, so pressing Home or closing an app brings the
+    // wallpaper back with 0 ms of delay and no static-gradient flash.
     LaunchedEffect(started) {
-        if (started) return@LaunchedEffect
+        if (started) layers[visible].player?.play()
+        else layers.forEach { it.player?.pause() }
+    }
+
+    // The ONLY case in which the wallpaper gives its decoder back: the system
+    // reporting critical memory pressure. `epoch` rebuilds it as soon as the
+    // pressure is gone.
+    LaunchedEffect(MemoryPressure.critical) {
+        if (!MemoryPressure.critical) return@LaunchedEffect
         layers.forEach { layer ->
             releaseWallpaperPlayer(layer.player)
             layer.player = null
+            layer.uri = null
             layer.firstFrame = false
         }
         incomingAlpha.snapTo(0f)
         coverAlpha.snapTo(1f)
+        epoch++
+        MemoryPressure.consume()
     }
 
     // Rotation: preload the next clip, then crossfade. Nothing is released until
@@ -1496,24 +1411,21 @@ private fun VideoWallpaper(
         current.firstFrame = false
     }
 
-    // Automatic rotation: at most every 4 minutes, even for very long clips.
+    // Automatic rotation: preload fires 5 s before the 4-minute mark, so the
+    // dissolve starts on time instead of waiting for a cold decoder.
     LaunchedEffect(rotation, started, loop, uris) {
         if (!started || loop || uris.size <= 1) return@LaunchedEffect
-        delay(WALLPAPER_ROTATE_MS)
+        delay(WALLPAPER_PRELOAD_MS)
         rotation++
     }
 
     // The static gradient stays opaque until the visible clip really has a frame
     // on screen, then fades away — never the other way round.
     val visibleLayer = layers[visible]
-    LaunchedEffect(started, visible, visibleLayer.firstFrame) {
-        if (!started) {
-            coverAlpha.snapTo(1f)
-            return@LaunchedEffect
-        }
-        if (visibleLayer.firstFrame) {
-            coverAlpha.animateTo(0f, tween(1_100))
-        }
+    // Deliberately NOT keyed on `started`: going to the background must never
+    // bring the static gradient back over a frame that is already on screen.
+    LaunchedEffect(visible, visibleLayer.firstFrame) {
+        if (visibleLayer.firstFrame) coverAlpha.animateTo(0f, tween(1_100))
     }
 
     // Stall watchdog: a dead stream (or no network yet) must not sit on the cover

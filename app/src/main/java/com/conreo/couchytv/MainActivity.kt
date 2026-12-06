@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.conreo.couchytv.data.IconCache
+import com.conreo.couchytv.data.MemoryPressure
 import com.conreo.couchytv.ui.LauncherApp
 import java.util.Locale
 
@@ -100,6 +101,9 @@ class MainActivity : ComponentActivity() {
             IconCache.clear()
             System.gc()
         }
+        // Critical pressure is the only signal that makes the wallpaper player
+        // give its hardware decoder back (see VideoWallpaper).
+        MemoryPressure.onTrim(level)
     }
 
     override fun onDestroy() {

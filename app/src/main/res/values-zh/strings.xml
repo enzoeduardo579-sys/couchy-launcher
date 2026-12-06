@@ -185,10 +185,10 @@
     <string name="cd_free_ram">立即释放内存</string>
     <string name="cd_adjust">启动器设置</string>
     <string name="cd_system_settings">Android 系统设置</string>
-    <string name="ram_freed">已释放 %1$d MB</string>
     <string name="section_dock_position">停靠栏位置</string>
     <string name="dock_pos_x">水平位置</string>
     <string name="dock_pos_x_sub" formatted="false">0% = 左边缘 · 100% = 右边缘，步进 1%</string>
     <string name="dock_pos_y">垂直位置</string>
     <string name="dock_pos_y_sub" formatted="false">0% = 上边缘 · 100% = 下边缘，步进 1%</string>
+    <string name="ram_optimized">内存已优化 • 可用：%1$d MB</string>
 </resources>

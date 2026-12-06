@@ -99,9 +99,12 @@ private val json = Json { ignoreUnknownKeys = true }
 class ConfigStore(private val context: Context) {
 
     val flow: Flow<LauncherConfig> = context.dataStore.data.map { prefs ->
-        prefs[KEY_CONFIG]?.let {
+        val stored = prefs[KEY_CONFIG]?.let {
             runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
         } ?: LauncherConfig(categories = defaultCategories(context))
+        // The launcher is dock-only: configs saved by the carousel/grid era are
+        // migrated on read, so no other layout can ever come back.
+        stored.copy(layout = LAYOUT_DOCK)
     }
 
     private fun defaultCategories(ctx: Context) = listOf(
@@ -116,7 +119,7 @@ class ConfigStore(private val context: Context) {
             val current = prefs[KEY_CONFIG]?.let {
                 runCatching { json.decodeFromString<LauncherConfig>(it) }.getOrNull()
             } ?: LauncherConfig()
-            prefs[KEY_CONFIG] = json.encodeToString(transform(current))
+            prefs[KEY_CONFIG] = json.encodeToString(transform(current).copy(layout = LAYOUT_DOCK))
         }
     }
 }

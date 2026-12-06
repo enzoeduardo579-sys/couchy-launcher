@@ -171,10 +171,10 @@
     <string name="cd_free_ram">Giải phóng bộ nhớ ngay</string>
     <string name="cd_adjust">Cài đặt trình khởi chạy</string>
     <string name="cd_system_settings">Cài đặt hệ thống Android</string>
-    <string name="ram_freed">Đã giải phóng %1$d MB</string>
     <string name="section_dock_position">Vị trí dock</string>
     <string name="dock_pos_x">Vị trí ngang</string>
     <string name="dock_pos_x_sub" formatted="false">0% = mép trái · 100% = mép phải, bước 1%</string>
     <string name="dock_pos_y">Vị trí dọc</string>
     <string name="dock_pos_y_sub" formatted="false">0% = mép trên · 100% = mép dưới, bước 1%</string>
+    <string name="ram_optimized">Đã tối ưu RAM • Trống: %1$d MB</string>
 </resources>

@@ -211,10 +211,6 @@ fun SettingsSheet(
                         onDisplay = { screen = SettingsScreen.Display },
                         onStatusBar = { screen = SettingsScreen.StatusBar },
                         onApps = { screen = SettingsScreen.Apps },
-                        onCategories = { screen = SettingsScreen.Categories },
-                        onLauncher = { screen = SettingsScreen.Launcher },
-                        onAndroidSettings = { Actions.openSystemSettings(context) },
-                        onAbout = { screen = SettingsScreen.About },
                     )
                     SettingsScreen.Wallpaper -> WallpaperScreen(
                         config = config,
@@ -315,10 +311,6 @@ private fun MainScreen(
     onDisplay: () -> Unit,
     onStatusBar: () -> Unit,
     onApps: () -> Unit,
-    onCategories: () -> Unit,
-    onLauncher: () -> Unit,
-    onAndroidSettings: () -> Unit,
-    onAbout: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -339,12 +331,6 @@ private fun MainScreen(
             supportingContent = { Text(stringResource(R.string.item_app_sub)) },
             leadingContent = { Icon(AppIcons.Apps, contentDescription = null) },
             modifier = Modifier.focusRequester(f),
-        )
-        SettingsItem(
-            selected = false, onClick = onCategories,
-            headlineContent = { Text(stringResource(R.string.item_sections)) },
-            supportingContent = { Text(stringResource(R.string.item_sections_sub)) },
-            leadingContent = { Icon(AppIcons.Folder, contentDescription = null) },
         )
 
         // ---- Appearance: how it looks ----
@@ -368,25 +354,6 @@ private fun MainScreen(
             leadingContent = { Icon(AppIcons.Wifi, contentDescription = null) },
         )
 
-        // ---- System ----
-        SectionLabel(stringResource(R.string.group_system))
-        SettingsItem(
-            selected = false, onClick = onLauncher,
-            headlineContent = { Text(stringResource(R.string.item_launcher_settings)) },
-            supportingContent = { Text(stringResource(R.string.item_launcher_settings_sub)) },
-            leadingContent = { Icon(painter = androidx.compose.ui.res.painterResource(R.drawable.ic_couch), contentDescription = null, modifier = Modifier.size(24.dp)) },
-        )
-        SettingsItem(
-            selected = false, onClick = onAndroidSettings,
-            headlineContent = { Text(stringResource(R.string.item_android_settings)) },
-            supportingContent = { Text(stringResource(R.string.item_android_settings_sub)) },
-            leadingContent = { Icon(AppIcons.Gear, contentDescription = null) },
-        )
-        SettingsItem(
-            selected = false, onClick = onAbout,
-            headlineContent = { Text(stringResource(R.string.item_about)) },
-            leadingContent = { Icon(AppIcons.Info, contentDescription = null) },
-        )
     }
 }
 
@@ -502,36 +469,15 @@ private fun DisplayScreen(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(bottom = 12.dp, start = 8.dp),
         )
-        SectionLabel(stringResource(R.string.section_layout))
-        val f = initialFocus()
-        SelectorRow(
-            modifier = Modifier.focusRequester(f),
-            label = stringResource(R.string.view_mode),
-            value = listOf(stringResource(R.string.mode_carousel), stringResource(R.string.mode_grid), stringResource(R.string.mode_dock))[config.layout.coerceIn(0, 2)],
-            description = when (config.layout) {
-                LAYOUT_GRID -> stringResource(R.string.mode_grid_desc)
-                LAYOUT_DOCK -> stringResource(R.string.mode_dock_desc)
-                else -> stringResource(R.string.mode_carousel_desc)
-            },
-            steps = 3,
-            current = config.layout.coerceIn(0, 2),
-            onSelect = { v -> update { it.copy(layout = v) } },
-        )
-        // Section names are only drawn in carousel/grid — hide the toggle in dock.
-        if (config.layout != LAYOUT_DOCK) {
-            SectionLabel(stringResource(R.string.section_elements))
-            SettingsItem(
-                selected = false,
-                onClick = { update { it.copy(showCategoryNames = !it.showCategoryNames) } },
-                headlineContent = { Text(stringResource(R.string.section_names_label)) },
-                trailingContent = { CheckMark(checked = config.showCategoryNames) },
-            )
-        }
+        // The launcher is dock-only by design (config.layout is pinned to Dock),
+        // so there is nothing to choose here.
         SectionLabel(stringResource(R.string.section_size))
+        val f = initialFocus()
         run {
             val labels = listOf(stringResource(R.string.scale_auto), "75%", "90%", "100%", "115%", "130%")
             val idx = config.uiScale.coerceIn(0, labels.size - 1)
             SelectorRow(
+                modifier = Modifier.focusRequester(f),
                 label = stringResource(R.string.ui_scale),
                 value = labels[idx],
                 description = if (idx == 0) stringResource(R.string.ui_scale_auto_sub) else null,
@@ -563,21 +509,19 @@ private fun DisplayScreen(
         )
         // Dock placement: the dock can be anchored anywhere on screen, in 1 %
         // steps, right up to every edge (no minimum margin).
-        if (config.layout == LAYOUT_DOCK) {
-            SectionLabel(stringResource(R.string.section_dock_position))
-            PercentRow(
-                label = stringResource(R.string.dock_pos_x),
-                value = config.dockX,
-                description = stringResource(R.string.dock_pos_x_sub),
-                onChange = { v -> update { it.copy(dockX = v) } },
-            )
-            PercentRow(
-                label = stringResource(R.string.dock_pos_y),
-                value = config.dockY,
-                description = stringResource(R.string.dock_pos_y_sub),
-                onChange = { v -> update { it.copy(dockY = v) } },
-            )
-        }
+        SectionLabel(stringResource(R.string.section_dock_position))
+        PercentRow(
+            label = stringResource(R.string.dock_pos_x),
+            value = config.dockX,
+            description = stringResource(R.string.dock_pos_x_sub),
+            onChange = { v -> update { it.copy(dockX = v) } },
+        )
+        PercentRow(
+            label = stringResource(R.string.dock_pos_y),
+            value = config.dockY,
+            description = stringResource(R.string.dock_pos_y_sub),
+            onChange = { v -> update { it.copy(dockY = v) } },
+        )
     }
 }
 

@@ -171,10 +171,10 @@
     <string name="cd_free_ram">Geheugen nu vrijmaken</string>
     <string name="cd_adjust">Launcher-instellingen</string>
     <string name="cd_system_settings">Android-systeeminstellingen</string>
-    <string name="ram_freed">%1$d MB vrijgemaakt</string>
     <string name="section_dock_position">Dockpositie</string>
     <string name="dock_pos_x">Horizontale positie</string>
     <string name="dock_pos_x_sub" formatted="false">0% = linkerrand · 100% = rechterrand, stappen van 1%</string>
     <string name="dock_pos_y">Verticale positie</string>
     <string name="dock_pos_y_sub" formatted="false">0% = bovenrand · 100% = onderrand, stappen van 1%</string>
+    <string name="ram_optimized">RAM geoptimaliseerd • Vrij: %1$d MB</string>
 </resources>

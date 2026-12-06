@@ -20,11 +20,11 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
 
-      # assembleRelease is the F-Droid variant (unsigned, proguard + shrink) —
-      # building it here catches any shrinker regression before submission.
+      # Release only: R8 (shrink + minify) is the variant that ships, and the
+      # APK is signed with the debug key unless a real keystore is provided.
       # lintRelease gates real issues (e.g. InvalidVectorPath crash risks).
-      - name: Build (debug + unsigned release) and lint
-        run: ./gradlew assembleDebug assembleRelease lintRelease --no-daemon
+      - name: Build signed release and lint
+        run: ./gradlew assembleRelease lintRelease --no-daemon
 
       # Tagged push → decode the keystore, sign, upload to the Release page.
       - name: Decode keystore
@@ -57,11 +57,11 @@ jobs:
             --title "Couchy-Launcher ${{ github.ref_name }}" \
             --generate-notes
 
-      # Always downloadable from the run page: the debug APK (installable as-is)
-      # and the unsigned F-Droid release APK.
+      # One file, no folders: unzipping the artifact yields app-release.apk at
+      # the root, signed and ready to `adb install`.
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CouchyLauncher-TCL-Optimized
-          path: app/build/outputs/apk/**/*.apk
+          name: CouchyLauncher-TCL-55T66C
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

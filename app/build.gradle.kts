@@ -37,14 +37,12 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signing priority:
-            //  • CI (KEYSTORE_FILE env set)  → your real release key, from secrets.
-            //  • -PlocalSign                 → the auto-generated debug key (local test).
-            //  • otherwise (incl. F-Droid)   → UNSIGNED; F-Droid signs with its own key.
-            signingConfig = when {
-                ciKeystore != null -> signingConfigs.getByName("ci")
-                project.hasProperty("localSign") -> signingConfigs.getByName("debug")
-                else -> null
-            }
+            //  • CI with a real key (KEYSTORE_FILE env set) → that release key.
+            //  • otherwise                                  → the debug key, so
+            //    ./gradlew assembleRelease always yields an installable
+            //    app-release.apk (never app-release-unsigned.apk).
+            signingConfig = if (ciKeystore != null) signingConfigs.getByName("ci")
+            else signingConfigs.getByName("debug")
         }
     }
 

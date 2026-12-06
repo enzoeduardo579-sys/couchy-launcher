@@ -60,29 +60,46 @@ object Actions {
         }
     }
 
-    /**
-     * Best-effort RAM reclaim for the ⚡ button: kills the background processes
-     * of every non-system app (never our own), runs a GC, and reports the MB
-     * that became available again.
-     */
-    fun freeRam(context: Context): Long {
+    /** Packages whose background process must never be touched by the ⚡ button. */
+    private val CRITICAL_PACKAGES = setOf(
+        "android",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.providers.settings",
+        "com.android.phone",
+        "com.google.android.apps.tv.launcherx",
+        "com.google.android.tvlauncher",
+        "com.google.android.tungsten.setupwraith",
+    )
+
+    /** Free RAM in MB, read straight from the kernel-backed counter. */
+    fun freeMb(context: Context): Long {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
         val info = android.app.ActivityManager.MemoryInfo()
         am.getMemoryInfo(info)
-        val before = info.availMem
+        return info.availMem / (1024 * 1024)
+    }
+
+    /**
+     * Real reclaim for the ⚡ button: kills the background process of every
+     * user-installed package (never ours, never the critical system ones), drops
+     * our own bitmap cache and runs a GC. The caller waits ~400 ms before
+     * reading [freeMb], so the figure reflects what the kernel actually freed.
+     */
+    fun freeRam(context: Context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
         val pm = context.packageManager
         val self = context.packageName
         runCatching {
             pm.getInstalledApplications(0).forEach { app ->
                 val system = app.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
-                if (!system && app.packageName != self) {
+                if (!system && app.packageName != self && app.packageName !in CRITICAL_PACKAGES) {
                     runCatching { am.killBackgroundProcesses(app.packageName) }
                 }
             }
         }
+        com.conreo.couchytv.data.IconCache.clear()
         System.gc()
-        am.getMemoryInfo(info)
-        return ((info.availMem - before) / (1024 * 1024)).coerceAtLeast(0L)
     }
 
     fun openNetworkSettings(context: Context) {

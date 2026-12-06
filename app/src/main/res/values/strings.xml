@@ -31,7 +31,6 @@
     <string name="cd_adjust">Launcher settings</string>
     <string name="cd_system_settings">Android system settings</string>
     <string name="status_ram" translatable="false">%1$d MB</string>
-    <string name="ram_freed">Freed %1$d MB</string>
 
     <!-- Long-press menu -->
     <string name="menu_open">Open</string>
@@ -195,4 +194,5 @@
     <string name="cd_move_up">Move up</string>
     <string name="cd_move_down">Move down</string>
     <string name="cd_delete_section">Delete section</string>
+    <string name="ram_optimized">RAM optimized • Free: %1$d MB</string>
 </resources>
